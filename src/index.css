@@ -1,10 +1,22 @@
 @import "tailwindcss";
 
-@custom-variant dark (&.dark);
+@custom-variant dark (&:where(.dark, .dark *));
 
 .dark body {
-  background-color: #1a1a2e;
+  background-color: #1e293b;
+  background-image: none;
   color: #e7e5e4;
+}
+
+.dark body::before {
+  content: "";
+  position: fixed;
+  inset: 0;
+  background-image: url("/floral-pattern.svg");
+  background-size: 400px 400px;
+  filter: invert(1) hue-rotate(120deg) brightness(0.7) opacity(0.4);
+  pointer-events: none;
+  z-index: 0;
 }
 
 body {

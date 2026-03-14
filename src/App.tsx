@@ -15,6 +15,11 @@ function App() {
   const yellow = theme === "dark" ? "#fde047" : "#facc15";
   const greenLeaf = theme === "dark" ? "#4ade80" : "#2d8659";
   const greenLeaf2 = theme === "dark" ? "#6ee7a0" : "#3ba776";
+  const pinkInner = theme === "dark" ? "#fbcfe8" : "#f9a8d4";
+  const yellowInner = theme === "dark" ? "#fef08a" : "#fde68a";
+  const yellowCenter = theme === "dark" ? "#d97706" : "#ca8a04";
+  const brownCenter1 = theme === "dark" ? "#b45309" : "#92400e";
+  const brownCenter2 = theme === "dark" ? "#92400e" : "#78350f";
 
   if (!token) {
     return (
@@ -93,13 +98,13 @@ function App() {
                 strokeWidth="0.8"
                 transform="rotate(288 38 44)"
               />
-              <ellipse cx="45" cy="44" rx="6" ry="10" fill="#f9a8d4" />
+              <ellipse cx="45" cy="44" rx="6" ry="10" fill={pinkInner} />
               <ellipse
                 cx="53"
                 cy="47"
                 rx="6"
                 ry="10"
-                fill="#f9a8d4"
+                fill={pinkInner}
                 transform="rotate(72 53 47)"
               />
               <ellipse
@@ -107,7 +112,7 @@ function App() {
                 cy="55"
                 rx="6"
                 ry="10"
-                fill="#f9a8d4"
+                fill={pinkInner}
                 transform="rotate(144 51 55)"
               />
               <ellipse
@@ -115,7 +120,7 @@ function App() {
                 cy="55"
                 rx="6"
                 ry="10"
-                fill="#f9a8d4"
+                fill={pinkInner}
                 transform="rotate(216 44 55)"
               />
               <ellipse
@@ -123,11 +128,11 @@ function App() {
                 cy="47"
                 rx="6"
                 ry="10"
-                fill="#f9a8d4"
+                fill={pinkInner}
                 transform="rotate(288 41 47)"
               />
               <circle cx="48" cy="50" r="8" fill={yellow} />
-              <circle cx="48" cy="50" r="5" fill="#ca8a04" />
+              <circle cx="48" cy="50" r="5" fill={yellowCenter} />
             </svg>
 
             {/* Top-right: bright yellow flower */}
@@ -209,13 +214,13 @@ function App() {
                 strokeWidth="0.8"
                 transform="rotate(288 38 43)"
               />
-              <ellipse cx="45" cy="42" rx="8" ry="12" fill="#fde68a" />
+              <ellipse cx="45" cy="42" rx="8" ry="12" fill={yellowInner} />
               <ellipse
                 cx="55"
                 cy="46"
                 rx="8"
                 ry="12"
-                fill="#fde68a"
+                fill={yellowInner}
                 transform="rotate(72 55 46)"
               />
               <ellipse
@@ -223,7 +228,7 @@ function App() {
                 cy="55"
                 rx="8"
                 ry="12"
-                fill="#fde68a"
+                fill={yellowInner}
                 transform="rotate(144 53 55)"
               />
               <ellipse
@@ -231,7 +236,7 @@ function App() {
                 cy="55"
                 rx="8"
                 ry="12"
-                fill="#fde68a"
+                fill={yellowInner}
                 transform="rotate(216 45 55)"
               />
               <ellipse
@@ -239,11 +244,11 @@ function App() {
                 cy="46"
                 rx="8"
                 ry="12"
-                fill="#fde68a"
+                fill={yellowInner}
                 transform="rotate(288 41 46)"
               />
-              <circle cx="49" cy="50" r="8" fill="#92400e" />
-              <circle cx="49" cy="50" r="5" fill="#78350f" />
+              <circle cx="49" cy="50" r="8" fill={brownCenter1} />
+              <circle cx="49" cy="50" r="5" fill={brownCenter2} />
             </svg>
 
             {/* The card */}

@@ -35,7 +35,7 @@ export default function SessionTile({ session }: { session: Session }) {
         >
           {session.session_id.slice(0, 7)}
         </span>
-        <span className="ml-auto text-xs text-stone-400 dark:text-stone-400">
+        <span className="ml-auto text-xs text-stone-400">
           {stateLabel[session.current_state]}
         </span>
       </div>
