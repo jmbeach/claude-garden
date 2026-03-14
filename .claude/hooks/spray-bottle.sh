@@ -22,6 +22,12 @@ if echo "$command" | grep -qE '^\s*vitest\s+'; then
     exit 0
 fi
 
+# Block npm run test specifically
+if echo "$command" | grep -qE '^\s*npm\s+run\s+test'; then
+    deny "Don't run tests yourself. The user runs 'test:watch' watch-tests.log. You should simply read from that file instead of trying to test yourself."
+    exit 0
+fi
+
 # Block npm/npx commands
 if echo "$command" | grep -qE '^\s*(npm|npx)\s+'; then
     deny "Don't run npm/npx commands yourself. Ask the user to install packages if you need them."
