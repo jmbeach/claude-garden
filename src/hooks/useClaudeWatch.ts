@@ -1,5 +1,5 @@
-import { useState, useEffect, useRef, useCallback } from 'react';
-import type { Session, ConnectionStatus, ClaudeWatchEvent } from '../types';
+import { useState, useEffect, useRef, useCallback } from "react";
+import type { Session, ConnectionStatus, ClaudeWatchEvent } from "../types";
 
 interface UseClaudeWatchOptions {
   token: string;
@@ -14,11 +14,11 @@ interface UseClaudeWatchResult {
 
 export function useClaudeWatch({
   token,
-  host = '127.0.0.1',
+  host = "127.0.0.1",
   port = 3456,
 }: UseClaudeWatchOptions): UseClaudeWatchResult {
   const [sessions, setSessions] = useState<Session[]>([]);
-  const [status, setStatus] = useState<ConnectionStatus>('disconnected');
+  const [status, setStatus] = useState<ConnectionStatus>("disconnected");
   const attemptRef = useRef(0);
   const timeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const wsRef = useRef<WebSocket | null>(null);
@@ -28,7 +28,7 @@ export function useClaudeWatch({
     wsRef.current = ws;
 
     ws.onopen = () => {
-      setStatus('connected');
+      setStatus("connected");
       attemptRef.current = 0;
     };
 
@@ -40,22 +40,28 @@ export function useClaudeWatch({
         return;
       }
       switch (event.event) {
-        case 'snapshot':
+        case "snapshot":
           setSessions(event.data.claudes);
           break;
-        case 'session_added':
+        case "session_added":
           setSessions((prev) => [...prev, event.data.session]);
           break;
-        case 'session_removed':
+        case "session_removed":
           setSessions((prev) =>
             prev.filter((s) => s.session_id !== event.data.session_id),
           );
           break;
-        case 'state_changed':
+        case "state_changed":
           setSessions((prev) =>
             prev.map((s) =>
               s.session_id === event.data.session_id
-                ? { ...s, current_state: event.data.state }
+                ? {
+                    ...s,
+                    current_state: event.data.state,
+                    ...(event.data.last_lines !== undefined && {
+                      last_lines: event.data.last_lines,
+                    }),
+                  }
                 : s,
             ),
           );
@@ -65,14 +71,14 @@ export function useClaudeWatch({
 
     ws.onclose = (ev: CloseEvent) => {
       if (ev.code !== 1000) {
-        setStatus('reconnecting');
+        setStatus("reconnecting");
         const delay = Math.min(1000 * Math.pow(2, attemptRef.current), 30000);
         attemptRef.current += 1;
         timeoutRef.current = setTimeout(() => {
           connect();
         }, delay);
       } else {
-        setStatus('disconnected');
+        setStatus("disconnected");
       }
     };
   }, [token, host, port]);

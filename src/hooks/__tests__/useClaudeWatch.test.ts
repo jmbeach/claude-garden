@@ -1,6 +1,6 @@
-import { renderHook, act } from '@testing-library/react';
-import { useClaudeWatch } from '../useClaudeWatch';
-import type { Session } from '../../types';
+import { renderHook, act } from "@testing-library/react";
+import { useClaudeWatch } from "../useClaudeWatch";
+import type { Session } from "../../types";
 
 // --- Mock WebSocket ---
 
@@ -25,20 +25,22 @@ class MockWebSocket {
 
   simulateOpen() {
     this.readyState = 1; // OPEN
-    this.onopen?.(new Event('open'));
+    this.onopen?.(new Event("open"));
   }
 
   simulateMessage(data: unknown) {
-    this.onmessage?.(new MessageEvent('message', { data: JSON.stringify(data) }));
+    this.onmessage?.(
+      new MessageEvent("message", { data: JSON.stringify(data) }),
+    );
   }
 
-  simulateClose(code = 1006, reason = '') {
+  simulateClose(code = 1006, reason = "") {
     this.readyState = 3;
     this.onclose?.({ code, reason, wasClean: code === 1000 } as CloseEvent);
   }
 
   simulateError() {
-    this.onerror?.(new Event('error'));
+    this.onerror?.(new Event("error"));
   }
 }
 
@@ -49,7 +51,7 @@ function lastWs(): MockWebSocket {
 // Replace global WebSocket
 beforeEach(() => {
   MockWebSocket.instances = [];
-  vi.stubGlobal('WebSocket', MockWebSocket);
+  vi.stubGlobal("WebSocket", MockWebSocket);
   vi.useFakeTimers();
 });
 
@@ -61,45 +63,45 @@ afterEach(() => {
 // --- Helpers ---
 
 const makeSession = (overrides: Partial<Session> = {}): Session => ({
-  session_id: 'sess-1',
-  transcript_path: '/tmp/transcript.json',
-  cwd: '/home/user/project',
-  permission_mode: 'default',
+  session_id: "sess-1",
+  transcript_path: "/tmp/transcript.json",
+  cwd: "/home/user/project",
+  permission_mode: "default",
   tmux_pane: null,
-  terminal_app: 'iTerm2',
-  current_state: 'active',
+  terminal_app: "iTerm2",
+  current_state: "active",
   ...overrides,
 });
 
 // =============================================================================
 // cg-mmm2: useClaudeWatch connects via WebSocket
 // =============================================================================
-describe('cg-mmm2: useClaudeWatch WebSocket connection lifecycle', () => {
-  it('connects to the correct WebSocket URL with the provided token', () => {
-    renderHook(() => useClaudeWatch({ token: 'my-token' }));
+describe("cg-mmm2: useClaudeWatch WebSocket connection lifecycle", () => {
+  it("connects to the correct WebSocket URL with the provided token", () => {
+    renderHook(() => useClaudeWatch({ token: "my-token" }));
 
     expect(MockWebSocket.instances).toHaveLength(1);
-    expect(lastWs().url).toBe('ws://127.0.0.1:3456/ws?token=my-token');
+    expect(lastWs().url).toBe("ws://127.0.0.1:3456/ws?token=my-token");
   });
 
   it('reports "connected" status after WebSocket opens', () => {
-    const { result } = renderHook(() => useClaudeWatch({ token: 'tok' }));
+    const { result } = renderHook(() => useClaudeWatch({ token: "tok" }));
 
     act(() => {
       lastWs().simulateOpen();
     });
 
-    expect(result.current.status).toBe('connected');
+    expect(result.current.status).toBe("connected");
   });
 
   it('reports "disconnected" status before connection opens', () => {
-    const { result } = renderHook(() => useClaudeWatch({ token: 'tok' }));
+    const { result } = renderHook(() => useClaudeWatch({ token: "tok" }));
 
-    expect(result.current.status).toBe('disconnected');
+    expect(result.current.status).toBe("disconnected");
   });
 
-  it('closes the WebSocket on unmount', () => {
-    const { unmount } = renderHook(() => useClaudeWatch({ token: 'tok' }));
+  it("closes the WebSocket on unmount", () => {
+    const { unmount } = renderHook(() => useClaudeWatch({ token: "tok" }));
     const ws = lastWs();
 
     unmount();
@@ -107,8 +109,8 @@ describe('cg-mmm2: useClaudeWatch WebSocket connection lifecycle', () => {
     expect(ws.close).toHaveBeenCalled();
   });
 
-  it('does not connect when no token is provided', () => {
-    renderHook(() => useClaudeWatch({ token: '' }));
+  it("does not connect when no token is provided", () => {
+    renderHook(() => useClaudeWatch({ token: "" }));
 
     expect(MockWebSocket.instances).toHaveLength(0);
   });
@@ -117,116 +119,135 @@ describe('cg-mmm2: useClaudeWatch WebSocket connection lifecycle', () => {
 // =============================================================================
 // cg-tfkt: useClaudeWatch processes WebSocket events
 // =============================================================================
-describe('cg-tfkt: useClaudeWatch event processing', () => {
-  it('snapshot event replaces the entire session state', () => {
-    const { result } = renderHook(() => useClaudeWatch({ token: 'tok' }));
+describe("cg-tfkt: useClaudeWatch event processing", () => {
+  it("snapshot event replaces the entire session state", () => {
+    const { result } = renderHook(() => useClaudeWatch({ token: "tok" }));
 
     act(() => {
       lastWs().simulateOpen();
       lastWs().simulateMessage({
-        event: 'snapshot',
-        data: { claudes: [makeSession({ session_id: 'a' }), makeSession({ session_id: 'b' })] },
+        event: "snapshot",
+        data: {
+          claudes: [
+            makeSession({ session_id: "a" }),
+            makeSession({ session_id: "b" }),
+          ],
+        },
       });
     });
 
     expect(result.current.sessions).toHaveLength(2);
-    expect(result.current.sessions.map((s: Session) => s.session_id)).toEqual(['a', 'b']);
+    expect(result.current.sessions.map((s: Session) => s.session_id)).toEqual([
+      "a",
+      "b",
+    ]);
   });
 
-  it('snapshot replaces previous sessions entirely', () => {
-    const { result } = renderHook(() => useClaudeWatch({ token: 'tok' }));
+  it("snapshot replaces previous sessions entirely", () => {
+    const { result } = renderHook(() => useClaudeWatch({ token: "tok" }));
 
     act(() => {
       lastWs().simulateOpen();
       lastWs().simulateMessage({
-        event: 'snapshot',
-        data: { claudes: [makeSession({ session_id: 'old' })] },
+        event: "snapshot",
+        data: { claudes: [makeSession({ session_id: "old" })] },
       });
     });
 
     act(() => {
       lastWs().simulateMessage({
-        event: 'snapshot',
-        data: { claudes: [makeSession({ session_id: 'new' })] },
+        event: "snapshot",
+        data: { claudes: [makeSession({ session_id: "new" })] },
       });
     });
 
     expect(result.current.sessions).toHaveLength(1);
-    expect(result.current.sessions[0].session_id).toBe('new');
+    expect(result.current.sessions[0].session_id).toBe("new");
   });
 
-  it('session_added event adds a new session', () => {
-    const { result } = renderHook(() => useClaudeWatch({ token: 'tok' }));
+  it("session_added event adds a new session", () => {
+    const { result } = renderHook(() => useClaudeWatch({ token: "tok" }));
 
     act(() => {
       lastWs().simulateOpen();
       lastWs().simulateMessage({
-        event: 'snapshot',
-        data: { claudes: [makeSession({ session_id: 'existing' })] },
+        event: "snapshot",
+        data: { claudes: [makeSession({ session_id: "existing" })] },
       });
     });
 
     act(() => {
       lastWs().simulateMessage({
-        event: 'session_added',
-        data: { session: makeSession({ session_id: 'new-sess' }) },
+        event: "session_added",
+        data: { session: makeSession({ session_id: "new-sess" }) },
       });
     });
 
     expect(result.current.sessions).toHaveLength(2);
-    expect(result.current.sessions.find((s: Session) => s.session_id === 'new-sess')).toBeTruthy();
+    expect(
+      result.current.sessions.find((s: Session) => s.session_id === "new-sess"),
+    ).toBeTruthy();
   });
 
-  it('session_removed event removes a session by id', () => {
-    const { result } = renderHook(() => useClaudeWatch({ token: 'tok' }));
+  it("session_removed event removes a session by id", () => {
+    const { result } = renderHook(() => useClaudeWatch({ token: "tok" }));
 
     act(() => {
       lastWs().simulateOpen();
       lastWs().simulateMessage({
-        event: 'snapshot',
-        data: { claudes: [makeSession({ session_id: 'keep' }), makeSession({ session_id: 'remove-me' })] },
+        event: "snapshot",
+        data: {
+          claudes: [
+            makeSession({ session_id: "keep" }),
+            makeSession({ session_id: "remove-me" }),
+          ],
+        },
       });
     });
 
     act(() => {
       lastWs().simulateMessage({
-        event: 'session_removed',
-        data: { session_id: 'remove-me' },
+        event: "session_removed",
+        data: { session_id: "remove-me" },
       });
     });
 
     expect(result.current.sessions).toHaveLength(1);
-    expect(result.current.sessions[0].session_id).toBe('keep');
+    expect(result.current.sessions[0].session_id).toBe("keep");
   });
 
-  it('state_changed event updates the current_state of a session', () => {
-    const { result } = renderHook(() => useClaudeWatch({ token: 'tok' }));
+  it("state_changed event updates the current_state of a session", () => {
+    const { result } = renderHook(() => useClaudeWatch({ token: "tok" }));
 
     act(() => {
       lastWs().simulateOpen();
       lastWs().simulateMessage({
-        event: 'snapshot',
-        data: { claudes: [makeSession({ session_id: 'target', current_state: 'active' })] },
+        event: "snapshot",
+        data: {
+          claudes: [
+            makeSession({ session_id: "target", current_state: "active" }),
+          ],
+        },
       });
     });
 
     act(() => {
       lastWs().simulateMessage({
-        event: 'state_changed',
-        data: { session_id: 'target', state: 'idle' },
+        event: "state_changed",
+        data: { session_id: "target", state: "idle" },
       });
     });
 
-    expect(result.current.sessions[0].current_state).toBe('idle');
+    expect(result.current.sessions[0].current_state).toBe("idle");
   });
 });
 
 // =============================================================================
 // cg-r5qb: useClaudeWatch auto-reconnect
 // =============================================================================
-describe('cg-r5qb: useClaudeWatch auto-reconnect', () => {
-  it('reconnects when the WebSocket closes unexpectedly', () => {
-    renderHook(() => useClaudeWatch({ token: 'tok' }));
+describe("cg-r5qb: useClaudeWatch auto-reconnect", () => {
+  it("reconnects when the WebSocket closes unexpectedly", () => {
+    renderHook(() => useClaudeWatch({ token: "tok" }));
 
     act(() => {
       lastWs().simulateOpen();
@@ -235,7 +256,7 @@ describe('cg-r5qb: useClaudeWatch auto-reconnect', () => {
     const initialCount = MockWebSocket.instances.length;
 
     act(() => {
-      lastWs().simulateClose(1006, 'abnormal');
+      lastWs().simulateClose(1006, "abnormal");
     });
 
     // Advance past the first reconnect delay
@@ -246,8 +267,8 @@ describe('cg-r5qb: useClaudeWatch auto-reconnect', () => {
     expect(MockWebSocket.instances.length).toBeGreaterThan(initialCount);
   });
 
-  it('does not reconnect on a clean close (code 1000)', () => {
-    renderHook(() => useClaudeWatch({ token: 'tok' }));
+  it("does not reconnect on a clean close (code 1000)", () => {
+    renderHook(() => useClaudeWatch({ token: "tok" }));
 
     act(() => {
       lastWs().simulateOpen();
@@ -256,7 +277,7 @@ describe('cg-r5qb: useClaudeWatch auto-reconnect', () => {
     const initialCount = MockWebSocket.instances.length;
 
     act(() => {
-      lastWs().simulateClose(1000, 'normal');
+      lastWs().simulateClose(1000, "normal");
     });
 
     act(() => {
@@ -266,8 +287,8 @@ describe('cg-r5qb: useClaudeWatch auto-reconnect', () => {
     expect(MockWebSocket.instances.length).toBe(initialCount);
   });
 
-  it('uses exponential backoff for reconnect attempts', () => {
-    renderHook(() => useClaudeWatch({ token: 'tok' }));
+  it("uses exponential backoff for reconnect attempts", () => {
+    renderHook(() => useClaudeWatch({ token: "tok" }));
 
     act(() => {
       lastWs().simulateOpen();
@@ -306,18 +327,55 @@ describe('cg-r5qb: useClaudeWatch auto-reconnect', () => {
   });
 
   it('sets status to "reconnecting" while reconnecting', () => {
-    const { result } = renderHook(() => useClaudeWatch({ token: 'tok' }));
+    const { result } = renderHook(() => useClaudeWatch({ token: "tok" }));
 
     act(() => {
       lastWs().simulateOpen();
     });
 
-    expect(result.current.status).toBe('connected');
+    expect(result.current.status).toBe("connected");
 
     act(() => {
       lastWs().simulateClose(1006);
     });
 
-    expect(result.current.status).toBe('reconnecting');
+    expect(result.current.status).toBe("reconnecting");
+  });
+});
+
+// =============================================================================
+// cg-at22: state_changed event updates last_lines
+// =============================================================================
+describe("cg-at22: useClaudeWatch state_changed with last_lines", () => {
+  it("updates session last_lines when state_changed event includes last_lines", () => {
+    const { result } = renderHook(() => useClaudeWatch({ token: "tok" }));
+
+    act(() => {
+      lastWs().simulateOpen();
+      lastWs().simulateMessage({
+        event: "snapshot",
+        data: {
+          claudes: [
+            makeSession({ session_id: "target", current_state: "active" }),
+          ],
+        },
+      });
+    });
+
+    const lastLines = [
+      {
+        type: "assistant",
+        message: { content: [{ text: "Hello world", type: "text" }] },
+      },
+    ];
+
+    act(() => {
+      lastWs().simulateMessage({
+        event: "state_changed",
+        data: { session_id: "target", state: "idle", last_lines: lastLines },
+      });
+    });
+
+    expect(result.current.sessions[0].last_lines).toEqual(lastLines);
   });
 });

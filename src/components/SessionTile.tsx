@@ -1,4 +1,5 @@
 import type { Session, SessionState } from "../types";
+import { getTranscriptPreview } from "../utils/getTranscriptPreview";
 
 const stateColorMap: Record<SessionState, string> = {
   active: "green",
@@ -22,6 +23,8 @@ const stateLabel: Record<SessionState, string> = {
 };
 
 export default function SessionTile({ session }: { session: Session }) {
+  const preview = getTranscriptPreview(session.last_lines);
+
   return (
     <div className="bg-white/80 backdrop-blur-sm border border-stone-200/60 rounded-xl p-5 hover:shadow-md hover:border-stone-300 transition-all dark:bg-gray-800/85 dark:border-gray-700">
       <div className="flex items-center gap-3 mb-3">
@@ -48,6 +51,25 @@ export default function SessionTile({ session }: { session: Session }) {
       <div className="text-xs text-stone-400 dark:text-stone-500">
         {session.permission_mode}
       </div>
+      {preview && (
+        <div
+          data-testid="transcript-preview"
+          className="mt-3 bg-gray-900 dark:bg-black rounded-lg p-3 max-h-24 overflow-y-auto font-mono text-xs text-green-400 dark:text-green-300 border border-gray-700 dark:border-gray-600 whitespace-pre-wrap"
+        >
+          <span className="text-gray-500">
+            {preview.role === "user" ? "$ " : "> "}
+          </span>
+          <span
+            className={
+              preview.role === "user"
+                ? "text-cyan-400"
+                : "text-green-400 dark:text-green-300"
+            }
+          >
+            {preview.text}
+          </span>
+        </div>
+      )}
     </div>
   );
 }
