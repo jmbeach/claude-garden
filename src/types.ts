@@ -6,7 +6,14 @@ export type SessionState =
 
 export interface TranscriptLine {
   type: string;
-  message: { content: Array<{ text?: string; type: string }> };
+  message?: {
+    content: Array<{
+      text?: string;
+      content?: string;
+      type: string;
+      input?: { command?: string };
+    }>;
+  };
   [key: string]: unknown;
 }
 

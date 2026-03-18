@@ -22,6 +22,12 @@ const stateLabel: Record<SessionState, string> = {
   waiting_for_permission: "Waiting for permission",
 };
 
+function shortenCwd(cwd: string): string {
+  const parts = cwd.split("/").filter(Boolean);
+  if (parts.length <= 3) return cwd;
+  return parts.slice(-3).join("/");
+}
+
 export default function SessionTile({ session }: { session: Session }) {
   const preview = getTranscriptPreview(session.last_lines);
 
@@ -46,7 +52,7 @@ export default function SessionTile({ session }: { session: Session }) {
         className="font-mono text-sm text-stone-800 truncate mb-2 dark:text-stone-200"
         title={session.cwd}
       >
-        {session.cwd}
+        {shortenCwd(session.cwd)}
       </div>
       <div className="text-xs text-stone-400 dark:text-stone-500">
         {session.permission_mode}
