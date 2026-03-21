@@ -1,15 +1,26 @@
-import { useState } from "react";
+import { useState, useCallback } from "react";
 import { TokenInput } from "./components/TokenInput";
 import { useClaudeWatch } from "./hooks/useClaudeWatch";
 import { useTheme } from "./hooks/useTheme";
 import ConnectionStatus from "./components/ConnectionStatus";
 import SessionGrid from "./components/SessionGrid";
+import { navigateToSession } from "./api/navigate";
 import "./App.css";
 
 function App() {
   const [token, setToken] = useState("");
   const { sessions, status } = useClaudeWatch({ token });
   const { theme, toggleTheme } = useTheme();
+
+  const host = "127.0.0.1";
+  const port = 3456;
+  const baseUrl = `http://${host}:${port}`;
+  const handleNavigate = useCallback(
+    (sessionId: string) => {
+      navigateToSession(baseUrl, token, sessionId);
+    },
+    [token],
+  );
 
   const pink = theme === "dark" ? "#f472b6" : "#ec4899";
   const yellow = theme === "dark" ? "#fde047" : "#facc15";
@@ -328,7 +339,12 @@ function App() {
         </div>
       </header>
       <main className="max-w-7xl mx-auto px-6 py-8">
-        <SessionGrid sessions={sessions} />
+        <SessionGrid
+          sessions={sessions}
+          onNavigate={handleNavigate}
+          baseUrl={baseUrl}
+          token={token}
+        />
       </main>
     </div>
   );

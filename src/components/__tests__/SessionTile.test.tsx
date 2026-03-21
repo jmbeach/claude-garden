@@ -1,4 +1,4 @@
-import { render, screen } from "@testing-library/react";
+import { render, screen, fireEvent } from "@testing-library/react";
 import SessionTile from "../SessionTile";
 import type { Session } from "../../types";
 
@@ -101,5 +101,51 @@ describe("SessionTile", () => {
     render(<SessionTile session={makeSession()} />);
 
     expect(screen.queryByTestId("transcript-preview")).not.toBeInTheDocument();
+  });
+
+  // cg-i7d0: Navigate button renders on tile with tmux_pane
+  it("renders a navigate button when session has tmux_pane", () => {
+    render(
+      <SessionTile
+        session={makeSession({ tmux_pane: "%5" })}
+        onNavigate={vi.fn()}
+        baseUrl="http://localhost:3000"
+        token="test-token"
+      />,
+    );
+
+    expect(screen.getByTestId("navigate-button")).toBeInTheDocument();
+  });
+
+  // cg-5kjr: Navigate button hidden when no tmux_pane
+  it("does not render navigate button when tmux_pane is null", () => {
+    render(
+      <SessionTile
+        session={makeSession({ tmux_pane: null })}
+        onNavigate={vi.fn()}
+        baseUrl="http://localhost:3000"
+        token="test-token"
+      />,
+    );
+
+    expect(screen.queryByTestId("navigate-button")).not.toBeInTheDocument();
+  });
+
+  // cg-xc3p: Clicking navigate button calls navigateToSession
+  it("calls onNavigate with session_id when navigate button is clicked", () => {
+    const onNavigate = vi.fn();
+
+    render(
+      <SessionTile
+        session={makeSession({ tmux_pane: "%5", session_id: "sess-nav-test" })}
+        onNavigate={onNavigate}
+        baseUrl="http://localhost:3000"
+        token="test-token"
+      />,
+    );
+
+    fireEvent.click(screen.getByTestId("navigate-button"));
+
+    expect(onNavigate).toHaveBeenCalledWith("sess-nav-test");
   });
 });

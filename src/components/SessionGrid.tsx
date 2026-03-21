@@ -1,7 +1,19 @@
 import type { Session } from "../types";
 import SessionTile from "./SessionTile";
 
-export default function SessionGrid({ sessions }: { sessions: Session[] }) {
+interface SessionGridProps {
+  sessions: Session[];
+  onNavigate?: (sessionId: string) => void;
+  baseUrl?: string;
+  token?: string;
+}
+
+export default function SessionGrid({
+  sessions,
+  onNavigate,
+  baseUrl,
+  token,
+}: SessionGridProps) {
   if (sessions.length === 0) {
     return (
       <div
@@ -40,7 +52,12 @@ export default function SessionGrid({ sessions }: { sessions: Session[] }) {
     >
       {sessions.map((session) => (
         <div key={session.session_id} data-testid="session-tile">
-          <SessionTile session={session} />
+          <SessionTile
+            session={session}
+            onNavigate={onNavigate}
+            baseUrl={baseUrl}
+            token={token}
+          />
         </div>
       ))}
     </div>

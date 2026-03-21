@@ -9,7 +9,7 @@
     "lint": "eslint .",
     "preview": "vite preview",
     "test": "vitest run",
-    "test:watch": "vitest --no-color watch 2>&1 | tee watch-tests.log"
+    "test:watch": "nodemon --exec 'vitest --no-color 2>&1 | tee watch-tests.log; echo \"Test run finished: $(date +%Y-%m-%dT%H:%M:%S)\" >> watch-tests.log'"
   },
   "dependencies": {
     "react": "^19.2.0",
