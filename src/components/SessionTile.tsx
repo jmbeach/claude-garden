@@ -28,7 +28,14 @@ function shortenCwd(cwd: string): string {
   return parts.slice(-3).join("/");
 }
 
-export default function SessionTile({ session }: { session: Session }) {
+interface SessionTileProps {
+  session: Session;
+  onNavigate?: (sessionId: string) => void;
+  baseUrl?: string;
+  token?: string;
+}
+
+export default function SessionTile({ session, onNavigate }: SessionTileProps) {
   const preview = getTranscriptPreview(session.last_lines);
 
   return (
@@ -57,6 +64,15 @@ export default function SessionTile({ session }: { session: Session }) {
       <div className="text-xs text-stone-400 dark:text-stone-500">
         {session.permission_mode}
       </div>
+      {session.tmux_pane && onNavigate && (
+        <button
+          data-testid="navigate-button"
+          onClick={() => onNavigate(session.session_id)}
+          className="mt-2 px-3 py-1 text-xs bg-emerald-600 text-white rounded hover:bg-emerald-700 transition-colors"
+        >
+          Navigate
+        </button>
+      )}
       {preview && (
         <div
           data-testid="transcript-preview"
