@@ -1,16 +1,18 @@
 import type { Session, SessionState } from "../types";
 import { getTranscriptPreview } from "../utils/getTranscriptPreview";
+import { useTheme } from "../hooks/useTheme";
+import { formatRelativeTime } from "../utils/formatRelativeTime";
 
 const stateColorMap: Record<SessionState, string> = {
-  active: "green",
-  idle: "gray",
+  active: "blue",
+  idle: "green",
   waiting_for_user: "amber",
   waiting_for_permission: "orange",
 };
 
 const stateBgMap: Record<SessionState, string> = {
-  active: "bg-emerald-500 dark:bg-emerald-400",
-  idle: "bg-stone-400 dark:bg-gray-400",
+  active: "bg-blue-500 dark:bg-blue-400",
+  idle: "bg-green-500 dark:bg-green-400",
   waiting_for_user: "bg-amber-500 dark:bg-amber-400",
   waiting_for_permission: "bg-orange-500 dark:bg-orange-400",
 };
@@ -21,6 +23,98 @@ const stateLabel: Record<SessionState, string> = {
   waiting_for_user: "Waiting for user",
   waiting_for_permission: "Waiting for permission",
 };
+
+// HSL color constants for card backgrounds/borders
+// Light theme
+const LIGHT_ACTIVE = { h: 215, s: 70, l: 88 };
+const LIGHT_ACTIVE_BORDER = { h: 215, s: 60, l: 72 };
+const LIGHT_WAITING = { h: 30, s: 60, l: 95 };
+const LIGHT_WAITING_BORDER = { h: 30, s: 55, l: 82 };
+const LIGHT_IDLE_GREEN = { h: 130, s: 70, l: 88 };
+const LIGHT_IDLE_GREEN_BORDER = { h: 130, s: 60, l: 72 };
+const LIGHT_DEFAULT = { h: 30, s: 3, l: 97 };
+const LIGHT_DEFAULT_BORDER = { h: 30, s: 3, l: 85 };
+
+// Dark theme
+const DARK_ACTIVE = { h: 215, s: 50, l: 18 };
+const DARK_ACTIVE_BORDER = { h: 215, s: 45, l: 30 };
+const DARK_WAITING = { h: 30, s: 50, l: 18 };
+const DARK_WAITING_BORDER = { h: 30, s: 45, l: 30 };
+const DARK_IDLE_GREEN = { h: 130, s: 40, l: 18 };
+const DARK_IDLE_GREEN_BORDER = { h: 130, s: 35, l: 30 };
+const DARK_DEFAULT = { h: 217, s: 29, l: 17 };
+const DARK_DEFAULT_BORDER = { h: 218, s: 17, l: 25 };
+
+function clamp(value: number, min: number, max: number): number {
+  return Math.max(min, Math.min(max, value));
+}
+
+function lerp(a: number, b: number, t: number): number {
+  return a + (b - a) * t;
+}
+
+function hsl(h: number, s: number, l: number): string {
+  return `hsl(${Math.round(h)}, ${Math.round(s)}%, ${Math.round(l)}%)`;
+}
+
+function getCardColors(
+  state: SessionState,
+  lastUpdated: number | undefined,
+  isDark: boolean,
+): { backgroundColor: string; borderColor: string } {
+  const defaults = isDark ? DARK_DEFAULT : LIGHT_DEFAULT;
+  const defaultBorder = isDark ? DARK_DEFAULT_BORDER : LIGHT_DEFAULT_BORDER;
+
+  if (state === "active") {
+    const bg = isDark ? DARK_ACTIVE : LIGHT_ACTIVE;
+    const border = isDark ? DARK_ACTIVE_BORDER : LIGHT_ACTIVE_BORDER;
+    return {
+      backgroundColor: hsl(bg.h, bg.s, bg.l),
+      borderColor: hsl(border.h, border.s, border.l),
+    };
+  }
+
+  if (state === "waiting_for_user" || state === "waiting_for_permission") {
+    const bg = isDark ? DARK_WAITING : LIGHT_WAITING;
+    const border = isDark ? DARK_WAITING_BORDER : LIGHT_WAITING_BORDER;
+    return {
+      backgroundColor: hsl(bg.h, bg.s, bg.l),
+      borderColor: hsl(border.h, border.s, border.l),
+    };
+  }
+
+  if (state === "idle") {
+    const greenBg = isDark ? DARK_IDLE_GREEN : LIGHT_IDLE_GREEN;
+    const greenBorder = isDark
+      ? DARK_IDLE_GREEN_BORDER
+      : LIGHT_IDLE_GREEN_BORDER;
+
+    const elapsed =
+      lastUpdated !== undefined && !Number.isNaN(lastUpdated)
+        ? Date.now() - lastUpdated
+        : Infinity;
+    const t = clamp(elapsed / 1200000, 0, 1);
+    const intensity = 1 - t * t;
+
+    const bgH = lerp(defaults.h, greenBg.h, intensity);
+    const bgS = lerp(defaults.s, greenBg.s, intensity);
+    const bgL = lerp(defaults.l, greenBg.l, intensity);
+
+    const borderH = lerp(defaultBorder.h, greenBorder.h, intensity);
+    const borderS = lerp(defaultBorder.s, greenBorder.s, intensity);
+    const borderL = lerp(defaultBorder.l, greenBorder.l, intensity);
+
+    return {
+      backgroundColor: hsl(bgH, bgS, bgL),
+      borderColor: hsl(borderH, borderS, borderL),
+    };
+  }
+
+  return {
+    backgroundColor: hsl(defaults.h, defaults.s, defaults.l),
+    borderColor: hsl(defaultBorder.h, defaultBorder.s, defaultBorder.l),
+  };
+}
 
 function shortenCwd(cwd: string): string {
   const parts = cwd.split("/").filter(Boolean);
@@ -33,13 +127,27 @@ interface SessionTileProps {
   onNavigate?: (sessionId: string) => void;
   baseUrl?: string;
   token?: string;
+  tick?: number;
 }
 
 export default function SessionTile({ session, onNavigate }: SessionTileProps) {
   const preview = getTranscriptPreview(session.last_lines);
+  const { theme } = useTheme();
+  const isDark = theme === "dark";
+  const cardColors = getCardColors(
+    session.current_state,
+    session.last_updated,
+    isDark,
+  );
 
   return (
-    <div className="bg-white/80 backdrop-blur-sm border border-stone-200/60 rounded-xl p-5 hover:shadow-md hover:border-stone-300 transition-all dark:bg-gray-800/85 dark:border-gray-700">
+    <div
+      className="backdrop-blur-sm rounded-xl p-5 hover:shadow-md transition-all border"
+      style={{
+        backgroundColor: cardColors.backgroundColor,
+        borderColor: cardColors.borderColor,
+      }}
+    >
       <div className="flex items-center gap-3 mb-3">
         <span
           data-testid="state-indicator"
@@ -90,6 +198,14 @@ export default function SessionTile({ session, onNavigate }: SessionTileProps) {
           >
             {preview.text}
           </span>
+        </div>
+      )}
+      {session.last_updated !== undefined && (
+        <div
+          data-testid="session-timestamp"
+          className="mt-2 text-xs text-stone-400 dark:text-stone-500"
+        >
+          {formatRelativeTime(session.last_updated)}
         </div>
       )}
     </div>

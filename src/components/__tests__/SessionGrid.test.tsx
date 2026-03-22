@@ -1,6 +1,23 @@
-import { render, screen } from "@testing-library/react";
+import { render, screen, act } from "@testing-library/react";
 import SessionGrid from "../SessionGrid";
 import type { Session } from "../../types";
+
+// Mock matchMedia for useTheme
+beforeEach(() => {
+  vi.stubGlobal(
+    "matchMedia",
+    vi.fn().mockImplementation((query: string) => ({
+      matches: false,
+      media: query,
+      onchange: null,
+      addListener: vi.fn(),
+      removeListener: vi.fn(),
+      addEventListener: vi.fn(),
+      removeEventListener: vi.fn(),
+      dispatchEvent: vi.fn(),
+    })),
+  );
+});
 
 const makeSession = (
   id: string,
@@ -90,5 +107,40 @@ describe("cg-0xzn: SessionGrid renders sessions in sorted order", () => {
 
     expect(waitingIndex).toBeLessThan(activeIndex);
     expect(activeIndex).toBeLessThan(idleIndex);
+  });
+});
+
+// =============================================================================
+// cg-hptx: SessionGrid has shared 30s setInterval tick
+// =============================================================================
+describe("cg-hptx: SessionGrid has shared 30s setInterval tick", () => {
+  beforeEach(() => {
+    vi.useFakeTimers();
+  });
+
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
+  it("creates exactly one shared setInterval (not one per card) and still renders after 30s tick", () => {
+    const now = Date.now();
+    const sessions = [
+      { ...makeSession("s1", "active"), last_updated: now - 1000 },
+      { ...makeSession("s2", "idle"), last_updated: now - 2000 },
+      { ...makeSession("s3", "waiting_for_user"), last_updated: now - 3000 },
+    ];
+
+    render(<SessionGrid sessions={sessions} />);
+
+    // Verify exactly 1 shared interval is active (not 3 for 3 cards)
+    expect(vi.getTimerCount()).toBe(1);
+
+    // Advance by 30 seconds — the interval should fire without crashing
+    act(() => {
+      vi.advanceTimersByTime(30000);
+    });
+
+    // Component should still render all tiles after the tick
+    expect(screen.getAllByTestId("session-tile")).toHaveLength(3);
   });
 });

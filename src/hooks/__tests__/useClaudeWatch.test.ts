@@ -470,3 +470,41 @@ describe("cg-ttb1: useClaudeWatch sets last_updated on session_added", () => {
     expect(typeof newSession!.last_updated).toBe("number");
   });
 });
+
+// =============================================================================
+// cg-2ufz: Snapshot event preserves server last_updated
+// =============================================================================
+describe("cg-2ufz: Snapshot event preserves server last_updated", () => {
+  it("parses ISO string last_updated from server instead of overwriting with Date.now()", () => {
+    // Fix current time so Date.now() is known and distinct from the server timestamp
+    vi.setSystemTime(new Date("2026-03-22T00:00:00Z"));
+
+    const serverIsoTimestamp = "2026-03-21T19:42:39.501137746+00:00";
+    const expectedLastUpdated = new Date(serverIsoTimestamp).getTime();
+
+    const { result } = renderHook(() => useClaudeWatch({ token: "tok" }));
+
+    act(() => {
+      lastWs().simulateOpen();
+      lastWs().simulateMessage({
+        event: "snapshot",
+        data: {
+          claudes: [
+            makeSession({
+              session_id: "server-sess",
+              last_updated: serverIsoTimestamp as unknown as number,
+            }),
+          ],
+        },
+      });
+    });
+
+    // The hook must parse the ISO string, NOT overwrite with Date.now()
+    expect(result.current.sessions[0].last_updated).toBe(expectedLastUpdated);
+
+    // Sanity check: the parsed value should NOT equal the mocked current time
+    expect(result.current.sessions[0].last_updated).not.toBe(
+      new Date("2026-03-22T00:00:00Z").getTime(),
+    );
+  });
+});

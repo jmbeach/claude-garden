@@ -32,13 +32,13 @@ describe("SessionTile", () => {
   it("displays a green indicator for active state", () => {
     render(<SessionTile session={makeSession({ current_state: "active" })} />);
     const indicator = screen.getByTestId("state-indicator");
-    expect(indicator).toHaveClass("green");
+    expect(indicator).toHaveClass("blue");
   });
 
   it("displays a gray indicator for idle state", () => {
     render(<SessionTile session={makeSession({ current_state: "idle" })} />);
     const indicator = screen.getByTestId("state-indicator");
-    expect(indicator).toHaveClass("gray");
+    expect(indicator).toHaveClass("green");
   });
 
   it("displays an amber indicator for waiting_for_user state", () => {
@@ -147,5 +147,257 @@ describe("SessionTile", () => {
     fireEvent.click(screen.getByTestId("navigate-button"));
 
     expect(onNavigate).toHaveBeenCalledWith("sess-nav-test");
+  });
+});
+
+vi.mock("../../hooks/useTheme", () => ({
+  useTheme: () => ({ theme: "light", toggleTheme: vi.fn() }),
+}));
+
+vi.mock("../../utils/formatRelativeTime", () => ({
+  formatRelativeTime: () => "5 minutes ago",
+}));
+
+// Helper: parse "rgb(r, g, b)" and convert to approximate HSL hue
+function rgbToHue(rgbStr: string): number {
+  const m = rgbStr.match(/rgb\(\s*(\d+)\s*,\s*(\d+)\s*,\s*(\d+)\s*\)/);
+  if (!m) return -1;
+  const r = Number(m[1]) / 255;
+  const g = Number(m[2]) / 255;
+  const b = Number(m[3]) / 255;
+  const max = Math.max(r, g, b);
+  const min = Math.min(r, g, b);
+  const d = max - min;
+  if (d === 0) return 0;
+  let h = 0;
+  if (max === r) h = ((g - b) / d) % 6;
+  else if (max === g) h = (b - r) / d + 2;
+  else h = (r - g) / d + 4;
+  h = Math.round(h * 60);
+  if (h < 0) h += 360;
+  return h;
+}
+
+function rgbToSaturation(rgbStr: string): number {
+  const m = rgbStr.match(/rgb\(\s*(\d+)\s*,\s*(\d+)\s*,\s*(\d+)\s*\)/);
+  if (!m) return -1;
+  const r = Number(m[1]) / 255;
+  const g = Number(m[2]) / 255;
+  const b = Number(m[3]) / 255;
+  const max = Math.max(r, g, b);
+  const min = Math.min(r, g, b);
+  const l = (max + min) / 2;
+  if (max === min) return 0;
+  const d = max - min;
+  return Math.round((d / (1 - Math.abs(2 * l - 1))) * 100);
+}
+
+describe("SessionTile – card background/border inline styles (cg-zove, cg-9nuv, cg-wsmm, cg-igh5, cg-vqzb)", () => {
+  beforeEach(() => {
+    vi.useFakeTimers();
+  });
+
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
+  // cg-zove: Active session card has blue background/border inline styles
+  it("active session card has blue hue (210-220) for background", () => {
+    const { container } = render(
+      <SessionTile session={makeSession({ current_state: "active" })} />,
+    );
+    const card = container.firstChild as HTMLElement;
+    const hue = rgbToHue(card.style.backgroundColor);
+    expect(hue).toBeGreaterThanOrEqual(210);
+    expect(hue).toBeLessThanOrEqual(220);
+  });
+
+  it("active session card has blue hue (210-220) for border", () => {
+    const { container } = render(
+      <SessionTile session={makeSession({ current_state: "active" })} />,
+    );
+    const card = container.firstChild as HTMLElement;
+    const hue = rgbToHue(card.style.borderColor);
+    expect(hue).toBeGreaterThanOrEqual(210);
+    expect(hue).toBeLessThanOrEqual(220);
+  });
+
+  // cg-9nuv: waiting session cards have orange background/border
+  it("waiting_for_user session card has orange hue (25-35) for background", () => {
+    const { container } = render(
+      <SessionTile
+        session={makeSession({ current_state: "waiting_for_user" })}
+      />,
+    );
+    const card = container.firstChild as HTMLElement;
+    const hue = rgbToHue(card.style.backgroundColor);
+    expect(hue).toBeGreaterThanOrEqual(25);
+    expect(hue).toBeLessThanOrEqual(35);
+  });
+
+  it("waiting_for_permission session card has orange hue (25-35) for background", () => {
+    const { container } = render(
+      <SessionTile
+        session={makeSession({ current_state: "waiting_for_permission" })}
+      />,
+    );
+    const card = container.firstChild as HTMLElement;
+    const hue = rgbToHue(card.style.backgroundColor);
+    expect(hue).toBeGreaterThanOrEqual(25);
+    expect(hue).toBeLessThanOrEqual(35);
+  });
+
+  it("waiting_for_user session card has orange hue (25-35) for border", () => {
+    const { container } = render(
+      <SessionTile
+        session={makeSession({ current_state: "waiting_for_user" })}
+      />,
+    );
+    const card = container.firstChild as HTMLElement;
+    const hue = rgbToHue(card.style.borderColor);
+    expect(hue).toBeGreaterThanOrEqual(25);
+    expect(hue).toBeLessThanOrEqual(35);
+  });
+
+  // cg-wsmm: Freshly idle card has vibrant green background/border
+  it("freshly idle card has green hue (120-140) for background", () => {
+    const now = Date.now();
+    vi.setSystemTime(now);
+    const { container } = render(
+      <SessionTile
+        session={makeSession({ current_state: "idle", last_updated: now })}
+      />,
+    );
+    const card = container.firstChild as HTMLElement;
+    const hue = rgbToHue(card.style.backgroundColor);
+    expect(hue).toBeGreaterThanOrEqual(120);
+    expect(hue).toBeLessThanOrEqual(140);
+  });
+
+  it("freshly idle card has green hue (120-140) for border", () => {
+    const now = Date.now();
+    vi.setSystemTime(now);
+    const { container } = render(
+      <SessionTile
+        session={makeSession({ current_state: "idle", last_updated: now })}
+      />,
+    );
+    const card = container.firstChild as HTMLElement;
+    const hue = rgbToHue(card.style.borderColor);
+    expect(hue).toBeGreaterThanOrEqual(120);
+    expect(hue).toBeLessThanOrEqual(140);
+  });
+
+  // cg-igh5: Idle card at 10 minutes has reduced saturation
+  it("idle card at 10 minutes has reduced saturation compared to freshly idle", () => {
+    const now = Date.now();
+    vi.setSystemTime(now);
+    const tenMinutesAgo = now - 10 * 60 * 1000;
+
+    const { container: freshContainer } = render(
+      <SessionTile
+        session={makeSession({ current_state: "idle", last_updated: now })}
+      />,
+    );
+    const freshSat = rgbToSaturation(
+      (freshContainer.firstChild as HTMLElement).style.backgroundColor,
+    );
+
+    const { container: fadedContainer } = render(
+      <SessionTile
+        session={makeSession({
+          current_state: "idle",
+          last_updated: tenMinutesAgo,
+        })}
+      />,
+    );
+    const fadedSat = rgbToSaturation(
+      (fadedContainer.firstChild as HTMLElement).style.backgroundColor,
+    );
+
+    expect(fadedSat).toBeLessThan(freshSat);
+  });
+
+  // cg-vqzb: Idle card at 20+ minutes shows default color (no green tint)
+  it("idle card at 20+ minutes has very low saturation (default color)", () => {
+    const now = Date.now();
+    vi.setSystemTime(now);
+    const twentyOneMinutesAgo = now - 21 * 60 * 1000;
+
+    const { container } = render(
+      <SessionTile
+        session={makeSession({
+          current_state: "idle",
+          last_updated: twentyOneMinutesAgo,
+        })}
+      />,
+    );
+    const card = container.firstChild as HTMLElement;
+    const sat = rgbToSaturation(card.style.backgroundColor);
+    expect(sat).toBeLessThanOrEqual(10);
+  });
+});
+
+describe("SessionTile – state dot colors (cg-2fid)", () => {
+  // cg-2fid: State dot is blue for active, green for idle
+  it("state-indicator is blue for active session", () => {
+    render(<SessionTile session={makeSession({ current_state: "active" })} />);
+    const indicator = screen.getByTestId("state-indicator");
+    // The new design uses blue for active (not green)
+    expect(indicator).toHaveClass("blue");
+  });
+
+  it("state-indicator is green for idle session", () => {
+    render(<SessionTile session={makeSession({ current_state: "idle" })} />);
+    const indicator = screen.getByTestId("state-indicator");
+    // The new design uses green for idle (not gray)
+    expect(indicator).toHaveClass("green");
+  });
+});
+
+describe("SessionTile – timestamp display (cg-82oa)", () => {
+  beforeEach(() => {
+    vi.useFakeTimers();
+  });
+
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
+  // cg-82oa: Timestamp displays at bottom of card using formatRelativeTime
+  it("displays relative timestamp at the bottom of the card", () => {
+    const now = Date.now();
+    vi.setSystemTime(now);
+    const fiveMinutesAgo = now - 5 * 60 * 1000;
+
+    render(
+      <SessionTile
+        session={makeSession({
+          current_state: "idle",
+          last_updated: fiveMinutesAgo,
+        })}
+      />,
+    );
+
+    // The mock returns "5 minutes ago" for any timestamp
+    expect(screen.getByText("5 minutes ago")).toBeInTheDocument();
+  });
+
+  it("timestamp element is present in the document when last_updated is provided", () => {
+    const now = Date.now();
+    vi.setSystemTime(now);
+
+    render(
+      <SessionTile
+        session={makeSession({
+          current_state: "active",
+          last_updated: now,
+        })}
+      />,
+    );
+
+    const timestamp = screen.getByTestId("session-timestamp");
+    expect(timestamp).toBeInTheDocument();
+    expect(timestamp).toHaveTextContent("5 minutes ago");
   });
 });
