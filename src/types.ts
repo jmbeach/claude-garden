@@ -4,16 +4,21 @@ export type SessionState =
   | "waiting_for_user"
   | "waiting_for_permission";
 
+export interface TranscriptContentBlock {
+  text?: string;
+  content?: string;
+  type: string;
+  input?: { command?: string };
+}
+
 export interface TranscriptLine {
   type: string;
   message?: {
-    content: Array<{
-      text?: string;
-      content?: string;
-      type: string;
-      input?: { command?: string };
-    }>;
+    content: string | TranscriptContentBlock[];
   };
+  lastPrompt?: string;
+  isMeta?: boolean;
+  userType?: string;
   [key: string]: unknown;
 }
 
