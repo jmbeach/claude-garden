@@ -1,4 +1,4 @@
-import { useMemo } from "react";
+import { useMemo, useState, useEffect } from "react";
 import type { Session } from "../types";
 import { sortSessions } from "../utils/sortSessions";
 import SessionTile from "./SessionTile";
@@ -17,6 +17,14 @@ export default function SessionGrid({
   token,
 }: SessionGridProps) {
   const sortedSessions = useMemo(() => sortSessions(sessions), [sessions]);
+  const [tick, setTick] = useState(0);
+
+  useEffect(() => {
+    const id = setInterval(() => {
+      setTick((t) => t + 1);
+    }, 30000);
+    return () => clearInterval(id);
+  }, []);
 
   if (sessions.length === 0) {
     return (
@@ -61,6 +69,7 @@ export default function SessionGrid({
             onNavigate={onNavigate}
             baseUrl={baseUrl}
             token={token}
+            tick={tick}
           />
         </div>
       ))}

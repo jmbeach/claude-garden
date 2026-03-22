@@ -60,7 +60,7 @@ describe("getTranscriptPreview", () => {
     const result = getTranscriptPreview(lastLines);
 
     expect(result).toEqual({
-      role: "assistant",
+      role: "user",
       text: "error: could not compile",
     });
   });

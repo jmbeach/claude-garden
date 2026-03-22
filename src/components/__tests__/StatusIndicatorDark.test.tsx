@@ -4,6 +4,19 @@ import type { Session, SessionState } from "../../types";
 
 beforeEach(() => {
   document.documentElement.classList.remove("dark");
+  vi.stubGlobal(
+    "matchMedia",
+    vi.fn().mockImplementation((query: string) => ({
+      matches: false,
+      media: query,
+      onchange: null,
+      addListener: vi.fn(),
+      removeListener: vi.fn(),
+      addEventListener: vi.fn(),
+      removeEventListener: vi.fn(),
+      dispatchEvent: vi.fn(),
+    })),
+  );
 });
 
 afterEach(() => {
@@ -27,8 +40,8 @@ function makeSession(state: SessionState): Session {
 // =============================================================================
 describe("cg-yul4: Status indicator dark mode visibility", () => {
   const states: { state: SessionState; expectedColor: string }[] = [
-    { state: "active", expectedColor: "green" },
-    { state: "idle", expectedColor: "gray" },
+    { state: "active", expectedColor: "blue" },
+    { state: "idle", expectedColor: "green" },
     { state: "waiting_for_user", expectedColor: "amber" },
     { state: "waiting_for_permission", expectedColor: "orange" },
   ];

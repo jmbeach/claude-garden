@@ -42,7 +42,13 @@ export function useClaudeWatch({
       switch (event.event) {
         case "snapshot":
           setSessions(
-            event.data.claudes.map((s) => ({ ...s, last_updated: Date.now() })),
+            event.data.claudes.map((s) => ({
+              ...s,
+              last_updated: s.last_updated
+                ? new Date(s.last_updated as unknown as string).getTime() ||
+                  Date.now()
+                : Date.now(),
+            })),
           );
           break;
         case "session_added":

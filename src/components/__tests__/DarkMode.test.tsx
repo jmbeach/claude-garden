@@ -29,6 +29,19 @@ const localStorageMock = (() => {
 beforeEach(() => {
   localStorageMock.clear();
   vi.stubGlobal("localStorage", localStorageMock);
+  vi.stubGlobal(
+    "matchMedia",
+    vi.fn().mockImplementation((query: string) => ({
+      matches: false,
+      media: query,
+      onchange: null,
+      addListener: vi.fn(),
+      removeListener: vi.fn(),
+      addEventListener: vi.fn(),
+      removeEventListener: vi.fn(),
+      dispatchEvent: vi.fn(),
+    })),
+  );
 });
 
 afterEach(() => {
@@ -53,9 +66,8 @@ describe("cg-b6j2: Dark mode CSS classes", () => {
     it("has dark variant class for card background", () => {
       const { container } = render(<SessionTile session={mockSession} />);
       const card = container.firstElementChild as HTMLElement;
-      // Should have dark:bg-gray-800/85 or similar dark background class
-      const classes = card.className;
-      expect(classes).toMatch(/dark:bg-/);
+      // Colors are now applied as inline HSL styles rather than Tailwind dark: classes
+      expect(card.style.backgroundColor).toBeTruthy();
     });
 
     it("has dark variant class for text colors", () => {
@@ -68,8 +80,8 @@ describe("cg-b6j2: Dark mode CSS classes", () => {
     it("has dark variant class for border", () => {
       const { container } = render(<SessionTile session={mockSession} />);
       const card = container.firstElementChild as HTMLElement;
-      const classes = card.className;
-      expect(classes).toMatch(/dark:border-/);
+      // Border colors are now applied as inline HSL styles rather than Tailwind dark: classes
+      expect(card.style.borderColor).toBeTruthy();
     });
   });
 
