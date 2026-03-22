@@ -379,3 +379,94 @@ describe("cg-at22: useClaudeWatch state_changed with last_lines", () => {
     expect(result.current.sessions[0].last_lines).toEqual(lastLines);
   });
 });
+
+// =============================================================================
+// cg-c64d: useClaudeWatch sets last_updated on snapshot sessions
+// =============================================================================
+describe("cg-c64d: useClaudeWatch sets last_updated on snapshot sessions", () => {
+  it("each session has a last_updated field set to a number after snapshot event", () => {
+    const { result } = renderHook(() => useClaudeWatch({ token: "tok" }));
+
+    act(() => {
+      lastWs().simulateOpen();
+      lastWs().simulateMessage({
+        event: "snapshot",
+        data: {
+          claudes: [
+            makeSession({ session_id: "a" }),
+            makeSession({ session_id: "b" }),
+          ],
+        },
+      });
+    });
+
+    expect(typeof result.current.sessions[0].last_updated).toBe("number");
+    expect(typeof result.current.sessions[1].last_updated).toBe("number");
+  });
+});
+
+// =============================================================================
+// cg-gt22: useClaudeWatch updates last_updated on state_changed
+// =============================================================================
+describe("cg-gt22: useClaudeWatch updates last_updated on state_changed", () => {
+  it("updates last_updated to a newer timestamp when state_changed event is received", () => {
+    const { result } = renderHook(() => useClaudeWatch({ token: "tok" }));
+
+    act(() => {
+      lastWs().simulateOpen();
+      lastWs().simulateMessage({
+        event: "snapshot",
+        data: {
+          claudes: [
+            makeSession({ session_id: "target", current_state: "active" }),
+          ],
+        },
+      });
+    });
+
+    const initialLastUpdated = result.current.sessions[0]
+      .last_updated as number;
+
+    act(() => {
+      vi.advanceTimersByTime(100);
+      lastWs().simulateMessage({
+        event: "state_changed",
+        data: { session_id: "target", state: "idle" },
+      });
+    });
+
+    expect(result.current.sessions[0].last_updated).toBeGreaterThan(
+      initialLastUpdated,
+    );
+  });
+});
+
+// =============================================================================
+// cg-ttb1: useClaudeWatch sets last_updated on session_added
+// =============================================================================
+describe("cg-ttb1: useClaudeWatch sets last_updated on session_added", () => {
+  it("new session has last_updated set to a number after session_added event", () => {
+    const { result } = renderHook(() => useClaudeWatch({ token: "tok" }));
+
+    act(() => {
+      lastWs().simulateOpen();
+      lastWs().simulateMessage({
+        event: "snapshot",
+        data: { claudes: [] },
+      });
+    });
+
+    act(() => {
+      lastWs().simulateMessage({
+        event: "session_added",
+        data: { session: makeSession({ session_id: "new-sess" }) },
+      });
+    });
+
+    const newSession = result.current.sessions.find(
+      (s: Session) => s.session_id === "new-sess",
+    );
+    expect(newSession).toBeTruthy();
+    expect(typeof newSession!.last_updated).toBe("number");
+  });
+});
