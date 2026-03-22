@@ -31,6 +31,7 @@ export interface Session {
   terminal_app: string | null;
   current_state: SessionState;
   last_lines?: TranscriptLine[];
+  last_updated: number;
 }
 
 export type ConnectionStatus = "connected" | "disconnected" | "reconnecting";

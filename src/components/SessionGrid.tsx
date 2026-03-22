@@ -1,4 +1,6 @@
+import { useMemo } from "react";
 import type { Session } from "../types";
+import { sortSessions } from "../utils/sortSessions";
 import SessionTile from "./SessionTile";
 
 interface SessionGridProps {
@@ -14,6 +16,8 @@ export default function SessionGrid({
   baseUrl,
   token,
 }: SessionGridProps) {
+  const sortedSessions = useMemo(() => sortSessions(sessions), [sessions]);
+
   if (sessions.length === 0) {
     return (
       <div
@@ -50,7 +54,7 @@ export default function SessionGrid({
       data-testid="session-grid"
       className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4"
     >
-      {sessions.map((session) => (
+      {sortedSessions.map((session) => (
         <div key={session.session_id} data-testid="session-tile">
           <SessionTile
             session={session}

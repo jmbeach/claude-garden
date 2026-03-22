@@ -41,10 +41,15 @@ export function useClaudeWatch({
       }
       switch (event.event) {
         case "snapshot":
-          setSessions(event.data.claudes);
+          setSessions(
+            event.data.claudes.map((s) => ({ ...s, last_updated: Date.now() })),
+          );
           break;
         case "session_added":
-          setSessions((prev) => [...prev, event.data.session]);
+          setSessions((prev) => [
+            ...prev,
+            { ...event.data.session, last_updated: Date.now() },
+          ]);
           break;
         case "session_removed":
           setSessions((prev) =>
@@ -58,6 +63,7 @@ export function useClaudeWatch({
                 ? {
                     ...s,
                     current_state: event.data.state,
+                    last_updated: Date.now(),
                     ...(event.data.last_lines !== undefined && {
                       last_lines: event.data.last_lines,
                     }),
