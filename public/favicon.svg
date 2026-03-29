@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32">
+  <!-- Two green leaves at base -->
+  <ellipse fill="#1a5c4a" cx="11" cy="23" rx="5" ry="2.5" transform="rotate(-40 11 23)"/>
+  <ellipse fill="#237a62" cx="21" cy="23" rx="5" ry="2.5" transform="rotate(40 21 23)"/>
+  <!-- 5 outer petals -->
+  <ellipse fill="#d4652a" cx="16" cy="6"  rx="4" ry="7"/>
+  <ellipse fill="#d4652a" cx="16" cy="6"  rx="4" ry="7" transform="rotate(72  16 16)"/>
+  <ellipse fill="#d4652a" cx="16" cy="6"  rx="4" ry="7" transform="rotate(144 16 16)"/>
+  <ellipse fill="#d4652a" cx="16" cy="6"  rx="4" ry="7" transform="rotate(216 16 16)"/>
+  <ellipse fill="#d4652a" cx="16" cy="6"  rx="4" ry="7" transform="rotate(288 16 16)"/>
+  <!-- 5 inner petals (lighter) -->
+  <ellipse fill="#e8874d" cx="16" cy="8"  rx="2.5" ry="5"/>
+  <ellipse fill="#e8874d" cx="16" cy="8"  rx="2.5" ry="5" transform="rotate(72  16 16)"/>
+  <ellipse fill="#e8874d" cx="16" cy="8"  rx="2.5" ry="5" transform="rotate(144 16 16)"/>
+  <ellipse fill="#e8874d" cx="16" cy="8"  rx="2.5" ry="5" transform="rotate(216 16 16)"/>
+  <ellipse fill="#e8874d" cx="16" cy="8"  rx="2.5" ry="5" transform="rotate(288 16 16)"/>
+  <!-- Center -->
+  <circle fill="#c4933a" cx="16" cy="16" r="5"/>
+  <circle fill="#8b6914" cx="16" cy="16" r="3"/>
+  <circle fill="#c4933a" cx="15" cy="15" r="1"/>
+</svg>
