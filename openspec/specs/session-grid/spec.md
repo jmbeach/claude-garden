@@ -4,11 +4,11 @@
 TBD - created by archiving change claude-garden. Update Purpose after archive.
 ## Requirements
 ### Requirement: Session grid layout
-The application SHALL display Claude Code sessions in a responsive grid of tiles. Each tile SHALL show the session's key information at a glance.
+The application SHALL display Claude Code sessions in a responsive grid of tiles, sorted by state priority and recency. Each tile SHALL show the session's key information at a glance.
 
-#### Scenario: Sessions displayed in grid
+#### Scenario: Sessions displayed in sorted grid
 - **WHEN** the application receives a `snapshot` event with sessions
-- **THEN** each session SHALL be rendered as a tile in a responsive grid layout
+- **THEN** each session SHALL be rendered as a tile in a responsive grid layout, sorted by state priority (waiting > active > idle) with recency tie-breaking
 
 #### Scenario: Empty state
 - **WHEN** the application has no sessions (empty `claudes` array)
@@ -45,17 +45,17 @@ The session tile SHALL display a color-coded indicator based on the session's cu
 - **THEN** the tile SHALL display an amber state indicator
 
 ### Requirement: Live tile updates
-Session tiles SHALL update in real time without page refresh when session state changes.
+Session tiles SHALL update in real time without page refresh when session state changes, and the sort order SHALL be recalculated.
 
 #### Scenario: Session added
 - **WHEN** a `session_added` event is received
-- **THEN** a new tile SHALL appear in the grid without page refresh
+- **THEN** a new tile SHALL appear in the grid at the correct sorted position without page refresh
 
 #### Scenario: Session removed
 - **WHEN** a `session_removed` event is received
 - **THEN** the corresponding tile SHALL be removed from the grid
 
-#### Scenario: State changed
-- **WHEN** a `state_changed` event is received
-- **THEN** the corresponding tile's state indicator SHALL update to reflect the new state
+#### Scenario: State changed reorders tiles
+- **WHEN** a `state_changed` event is received that changes a session's state group
+- **THEN** the tile SHALL move to its new sorted position in the grid
 
