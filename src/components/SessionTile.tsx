@@ -24,6 +24,28 @@ const stateLabel: Record<SessionState, string> = {
   waiting_for_permission: "Waiting for permission",
 };
 
+const permissionModeLabel: Record<string, string> = {
+  acceptEdits: "Auto-edit",
+  bypassPermissions: "Bypass",
+  default: "Default",
+  plan: "Plan",
+  dontAsk: "Don't ask",
+  auto: "Auto",
+};
+
+const permissionModeStyle: Record<string, string> = {
+  acceptEdits:
+    "bg-blue-100 text-blue-700 dark:bg-blue-900/40 dark:text-blue-300",
+  bypassPermissions:
+    "bg-rose-100 text-rose-700 dark:bg-rose-900/40 dark:text-rose-300",
+  default:
+    "bg-stone-100 text-stone-600 dark:bg-stone-700/40 dark:text-stone-300",
+  plan: "bg-purple-100 text-purple-700 dark:bg-purple-900/40 dark:text-purple-300",
+  dontAsk:
+    "bg-amber-100 text-amber-700 dark:bg-amber-900/40 dark:text-amber-300",
+  auto: "bg-emerald-100 text-emerald-700 dark:bg-emerald-900/40 dark:text-emerald-300",
+};
+
 // HSL color constants for card backgrounds/borders
 // Light theme
 const LIGHT_ACTIVE = { h: 215, s: 70, l: 88 };
@@ -169,8 +191,14 @@ export default function SessionTile({ session, onNavigate }: SessionTileProps) {
       >
         {shortenCwd(session.cwd)}
       </div>
-      <div className="text-xs text-stone-400 dark:text-stone-500">
-        {session.permission_mode}
+      <div>
+        <span
+          data-testid="permission-mode"
+          className={`inline-block text-xs px-2 py-0.5 rounded-full font-medium ${permissionModeStyle[session.permission_mode] ?? permissionModeStyle.default}`}
+        >
+          {permissionModeLabel[session.permission_mode] ??
+            session.permission_mode}
+        </span>
       </div>
       {session.tmux_pane && onNavigate && (
         <button

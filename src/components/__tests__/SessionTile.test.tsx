@@ -25,9 +25,22 @@ describe("SessionTile", () => {
     expect(screen.getByText(/\/Users\/dev\/my-app/)).toBeInTheDocument();
   });
 
-  it("renders the permission mode", () => {
-    render(<SessionTile session={makeSession({ permission_mode: "plan" })} />);
-    expect(screen.getByText(/plan/)).toBeInTheDocument();
+  it("renders a friendly label for known permission modes", () => {
+    render(
+      <SessionTile session={makeSession({ permission_mode: "acceptEdits" })} />,
+    );
+    expect(screen.getByTestId("permission-mode")).toHaveTextContent(
+      "Auto-edit",
+    );
+  });
+
+  it("falls back to the raw value for unknown permission modes", () => {
+    render(
+      <SessionTile session={makeSession({ permission_mode: "futureMode" })} />,
+    );
+    expect(screen.getByTestId("permission-mode")).toHaveTextContent(
+      "futureMode",
+    );
   });
 
   it("displays a green indicator for active state", () => {
