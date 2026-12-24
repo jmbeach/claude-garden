@@ -39,7 +39,7 @@ The socket opens at `ws://127.0.0.1:3456/ws` with the key as the `token` query p
 
 **Ending a connection.** When the user disconnects, changes the key, or leaves the page, the socket is abandoned as well as closed. Browsers report the close afterwards, and by then nothing from that socket may schedule a retry or change the list.
 
-**Telling a bad key from a missing daemon.** Browsers report both the same way: the socket closes without opening. When that happens, the dashboard asks botsignal's status endpoint with the same key. If botsignal refuses the key, the dashboard forgets it and returns to the form with a message saying so. If there is no answer, the daemon is unreachable and retrying continues.
+**Telling a bad key from a missing daemon.** Browsers report both the same way: the socket closes without opening. When that happens, the dashboard asks botsignal's status endpoint with the same key. If botsignal answers `401`, the key is wrong: the dashboard forgets it and returns to the form with a message saying so. With any other result, including no answer, it keeps the key and goes on retrying, so a passing fault never costs the user their key.
 
 The current status is always visible: connecting, connected, or reconnecting.
 
@@ -82,13 +82,19 @@ Requests go to `http://127.0.0.1:3456` with the key as a bearer token. Each repo
 
 ### Deferred
 
-1. botsignal sends `state_changed`, with only an ID and a state, for changes reported by agent hooks and for pinning. The transcript and pin status shown here are then out of date until a `session_updated` or `snapshot` arrives. If botsignal sent `session_updated` for every change, `state_changed` could be dropped.
-2. botsignal's port can be changed in its settings, but the dashboard cannot follow it.
+1. botsignal sends `state_changed`, with only an ID and a state, for changes reported by agent hooks and for pinning. The transcript and pin status shown here are then out of date until a `session_updated` or `snapshot` arrives. If botsignal sent `session_updated` for every change, `state_changed` could be dropped (botsignal backlog `bts-pyz`).
+2. botsignal plans to replace the WebSocket with Server-Sent Events read through `fetch` (botsignal backlog `bts-rkm`). The key would then travel in a header and a wrong one would be refused directly, so the separate check against the status endpoint could go. Only this component would change.
+3. botsignal's port can be changed in its settings, but the dashboard cannot follow it.
 
 ## Relies on
 
-- The list is built from botsignal's events and session fields (botsignal: `openspec/specs/websocket-streaming` and `openspec/specs/state-change-broadcast` in [its repository](https://github.com/jmbeach/botsignal), which do not yet describe `session_updated`). Unpinned: tests use hand-written events.
-- Requests and the key check use botsignal's endpoints and bearer key (botsignal: README § API Reference and § Authentication, and `openspec/specs/session-navigate`). Unpinned: tests use hand-written responses.
+Every owner here is [botsignal](https://github.com/jmbeach/botsignal), whose decisions are published in its `docs/intent/`. All are unpinned: the tests here use hand-written events and responses.
+
+- The list is built from the event stream (`websocket` § Snapshot and event frames, WS-015 to WS-022).
+- Missed events are recovered from a fresh snapshot (`websocket` § Lag recovery and lifecycle, WS-023).
+- Session fields and their absent values are read as the registry records them (`session-registry` § The `Session` record, REG-001 to REG-003).
+- The key is sent in the form each endpoint accepts, and a refusal is recognized by its response (`websocket` § The `/ws` endpoint, WS-012 and WS-014; `auth` § Bearer middleware, AUTH-012 and AUTH-016).
+- Navigate requests rely on what the endpoint does with a session and its pane (`session-registry` § Navigation, REG-029 and REG-030).
 
 ## References
 

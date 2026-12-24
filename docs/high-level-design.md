@@ -83,7 +83,7 @@ Sessions live in one React hook and are passed down as props. There is a single 
 
 ## Relies on
 
-- `connection` reads botsignal's events and session fields, and calls its HTTP endpoints. Published in the [botsignal repository](https://github.com/jmbeach/botsignal). Unpinned: tests use hand-written events, so a new or changed event in botsignal goes unnoticed here.
+- `connection` reads botsignal's events and session fields, and calls its HTTP endpoints. Published in `docs/intent/` in the [botsignal repository](https://github.com/jmbeach/botsignal). Unpinned: tests use hand-written events, so a new or changed event in botsignal goes unnoticed here.
 
 ## Success Metrics
 
