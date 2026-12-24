@@ -62,16 +62,18 @@ afterEach(() => {
 
 // --- Helpers ---
 
-const makeSession = (overrides: Partial<Session> = {}): Session => ({
-  session_id: "sess-1",
-  transcript_path: "/tmp/transcript.json",
-  cwd: "/home/user/project",
-  permission_mode: "default",
-  tmux_pane: null,
-  terminal_app: "iTerm2",
-  current_state: "active",
-  ...overrides,
-});
+// Omits last_updated by default, as the server may, so tests can verify the hook sets it.
+const makeSession = (overrides: Partial<Session> = {}): Session =>
+  ({
+    session_id: "sess-1",
+    transcript_path: "/tmp/transcript.json",
+    cwd: "/home/user/project",
+    permission_mode: "default",
+    tmux_pane: null,
+    terminal_app: "iTerm2",
+    current_state: "active",
+    ...overrides,
+  }) as Session;
 
 // =============================================================================
 // cg-mmm2: useClaudeWatch connects via WebSocket

@@ -10,6 +10,7 @@ const makeSession = (overrides: Partial<Session> = {}): Session => ({
   tmux_pane: null,
   terminal_app: null,
   current_state: "active",
+  last_updated: Date.now(),
   ...overrides,
 });
 

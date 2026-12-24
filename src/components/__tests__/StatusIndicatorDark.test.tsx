@@ -32,6 +32,7 @@ function makeSession(state: SessionState): Session {
     tmux_pane: null,
     terminal_app: null,
     current_state: state,
+    last_updated: Date.now(),
   };
 }
 

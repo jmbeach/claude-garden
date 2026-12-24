@@ -30,6 +30,7 @@ const makeSession = (
   tmux_pane: null,
   terminal_app: null,
   current_state: state,
+  last_updated: Date.now(),
 });
 
 describe("SessionGrid", () => {
