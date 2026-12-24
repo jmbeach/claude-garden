@@ -1,73 +1,56 @@
-# React + TypeScript + Vite
+# Claude Garden
 
-This template provides a minimal setup to get React working in Vite with HMR and some ESLint rules.
+A local web dashboard for watching all of your running Claude Code sessions at once.
 
-Currently, two official plugins are available:
+Claude Garden connects to the [botsignal](https://github.com/jmbeach/botsignal) daemon and shows each session as a card that updates in real time, so you can see which ones need you.
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Babel](https://babeljs.io/) (or [oxc](https://oxc.rs) when used in [rolldown-vite](https://vite.dev/guide/rolldown)) for Fast Refresh
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/) for Fast Refresh
+## Features
 
-## React Compiler
+- **State at a glance:** cards are colored by state (active, idle, or waiting for you), and idle cards fade over 20 minutes.
+- **Sorted by urgency:** waiting sessions come first, then active, then idle, with the most recently updated first in each group.
+- **Transcript preview:** each card shows the latest message or tool output, along with its directory and permission mode.
+- **Jump to the terminal:** sessions running in tmux have a Navigate button that focuses their pane.
+- **Automatic reconnect:** the dashboard reconnects if the daemon goes away.
+- **Light and dark themes:** it follows your system setting until you choose one.
 
-The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
+## Getting started
 
-## Expanding the ESLint configuration
+You need Node.js 20.19+, 22.12+, or 24+, and [botsignal](https://github.com/jmbeach/botsignal#readme) installed with its Claude Code hooks set up.
 
-If you are developing a production application, we recommend updating the configuration to enable type-aware lint rules:
+1. Generate an API key, then start the daemon:
 
-```js
-export default defineConfig([
-  globalIgnores(['dist']),
-  {
-    files: ['**/*.{ts,tsx}'],
-    extends: [
-      // Other configs...
+   ```sh
+   botsignal keygen
+   botsignal start
+   ```
 
-      // Remove tseslint.configs.recommended and replace with this
-      tseslint.configs.recommendedTypeChecked,
-      // Alternatively, use this for stricter rules
-      tseslint.configs.strictTypeChecked,
-      // Optionally, add this for stylistic rules
-      tseslint.configs.stylisticTypeChecked,
+   `keygen` replaces any existing key. If you already have one, use the `api_key` value in `~/.config/botsignal/settings.toml` instead.
 
-      // Other configs...
-    ],
-    languageOptions: {
-      parserOptions: {
-        project: ['./tsconfig.node.json', './tsconfig.app.json'],
-        tsconfigRootDir: import.meta.dirname,
-      },
-      // other options...
-    },
-  },
-])
-```
+2. In another terminal, start the dashboard:
 
-You can also install [eslint-plugin-react-x](https://github.com/Rel1cx/eslint-react/tree/main/packages/plugins/eslint-plugin-react-x) and [eslint-plugin-react-dom](https://github.com/Rel1cx/eslint-react/tree/main/packages/plugins/eslint-plugin-react-dom) for React-specific lint rules:
+   ```sh
+   git clone https://github.com/jmbeach/claude-garden.git
+   cd claude-garden
+   npm install
+   npm run dev
+   ```
 
-```js
-// eslint.config.js
-import reactX from 'eslint-plugin-react-x'
-import reactDom from 'eslint-plugin-react-dom'
+3. Open the URL that Vite prints and paste in your API key.
 
-export default defineConfig([
-  globalIgnores(['dist']),
-  {
-    files: ['**/*.{ts,tsx}'],
-    extends: [
-      // Other configs...
-      // Enable lint rules for React
-      reactX.configs['recommended-typescript'],
-      // Enable lint rules for React DOM
-      reactDom.configs.recommended,
-    ],
-    languageOptions: {
-      parserOptions: {
-        project: ['./tsconfig.node.json', './tsconfig.app.json'],
-        tsconfigRootDir: import.meta.dirname,
-      },
-      // other options...
-    },
-  },
-])
-```
+The dashboard expects the daemon at `127.0.0.1:3456`, which is currently hardcoded. Your key is saved in the browser's local storage until you click **Disconnect**.
+
+## Development
+
+| Command | Purpose |
+|---|---|
+| `npm run dev` | Start the dev server |
+| `npm test` | Run the tests once |
+| `npm run test:watch` | Rerun tests on changes, logging to `watch-tests.log` (requires `nodemon`) |
+| `npm run build` | Type-check and build for production |
+| `npm run lint` | Run ESLint |
+
+Built with React, TypeScript, Vite, and Tailwind CSS. Feature specs live in [`openspec/specs`](openspec/specs).
+
+## License
+
+[MIT](LICENSE)
