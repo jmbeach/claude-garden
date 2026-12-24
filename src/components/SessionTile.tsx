@@ -142,7 +142,7 @@ export default function SessionTile({ session, onNavigate }: SessionTileProps) {
 
   return (
     <div
-      className="backdrop-blur-sm rounded-xl p-5 hover:shadow-md transition-all border"
+      className="h-full backdrop-blur-sm rounded-xl p-5 hover:shadow-md transition-all border"
       style={{
         backgroundColor: cardColors.backgroundColor,
         borderColor: cardColors.borderColor,
