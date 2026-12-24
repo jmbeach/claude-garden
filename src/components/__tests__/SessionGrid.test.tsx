@@ -40,6 +40,13 @@ describe("SessionGrid", () => {
     expect(screen.getAllByTestId("session-tile")).toHaveLength(3);
   });
 
+  it("stretches each tile and its card to the row height", () => {
+    render(<SessionGrid sessions={[makeSession("s1")]} />);
+    const tile = screen.getByTestId("session-tile");
+    expect(tile).toHaveClass("h-full");
+    expect(tile.firstElementChild).toHaveClass("h-full");
+  });
+
   it("displays an empty state message when there are no sessions", () => {
     render(<SessionGrid sessions={[]} />);
     expect(screen.getByText(/no active sessions/i)).toBeInTheDocument();

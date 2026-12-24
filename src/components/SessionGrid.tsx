@@ -63,7 +63,11 @@ export default function SessionGrid({
       className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4"
     >
       {sortedSessions.map((session) => (
-        <div key={session.session_id} data-testid="session-tile">
+        <div
+          key={session.session_id}
+          data-testid="session-tile"
+          className="h-full"
+        >
           <SessionTile
             session={session}
             onNavigate={onNavigate}
