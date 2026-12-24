@@ -6,7 +6,7 @@ Defines the navigate-to-terminal button on session tiles that focuses the user's
 ## Requirements
 ### Requirement: Navigate to session terminal via button
 
-Each session tile SHALL display a navigate button that, when clicked, sends a `POST /navigate` request with `{"session_id": "<id>"}` to the claudewatch API using the stored bearer token. On success (HTTP 200), the user's terminal SHALL be activated and the session's tmux pane focused.
+Each session tile SHALL display a navigate button that, when clicked, sends a `POST /navigate` request with `{"session_id": "<id>"}` to the botsignal API using the stored bearer token. On success (HTTP 200), the user's terminal SHALL be activated and the session's tmux pane focused.
 
 #### Scenario: Successful navigation
 

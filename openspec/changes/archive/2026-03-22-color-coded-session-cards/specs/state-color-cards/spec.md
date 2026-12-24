@@ -83,7 +83,7 @@ A single `setInterval` (30 seconds) SHALL run in `SessionGrid` to trigger period
 
 ### Requirement: Snapshot event preserves server timestamps
 
-The `useClaudeWatch` hook SHALL parse the server-provided `last_updated` ISO string from snapshot events using `new Date(s.last_updated).getTime()` instead of overwriting with `Date.now()`. Real-time events (`state_changed`, `session_added`) SHALL continue using `Date.now()`.
+The `useBotsignal` hook SHALL parse the server-provided `last_updated` ISO string from snapshot events using `new Date(s.last_updated).getTime()` instead of overwriting with `Date.now()`. Real-time events (`state_changed`, `session_added`) SHALL continue using `Date.now()`.
 
 #### Scenario: Reconnection preserves actual timestamps
 

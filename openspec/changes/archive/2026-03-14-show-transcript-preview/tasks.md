@@ -11,7 +11,7 @@
 
 ## 3. WebSocket Hook
 
-- [ ] 3.1 Verify `useClaudeWatch` propagates `last_lines` from `snapshot` and `session_added` events (should work via spread)
+- [ ] 3.1 Verify `useBotsignal` propagates `last_lines` from `snapshot` and `session_added` events (should work via spread)
 - [ ] 3.2 Update `state_changed` handler to merge `last_lines` into session state
 
 ## 4. Session Tile UI

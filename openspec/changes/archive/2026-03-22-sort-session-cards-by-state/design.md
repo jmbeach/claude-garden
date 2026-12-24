@@ -2,7 +2,7 @@
 
 Session cards in the dashboard render in WebSocket insertion order. Users managing multiple Claude Code sessions need to quickly identify which sessions require attention. Currently, a session waiting for permission can appear buried below idle sessions.
 
-The `Session` interface has `current_state` (active/idle/waiting_for_user/waiting_for_permission) but no timestamp tracking when state last changed. The `useClaudeWatch` hook manages session state via WebSocket events.
+The `Session` interface has `current_state` (active/idle/waiting_for_user/waiting_for_permission) but no timestamp tracking when state last changed. The `useBotsignal` hook manages session state via WebSocket events.
 
 ## Goals / Non-Goals
 
@@ -20,7 +20,7 @@ The `Session` interface has `current_state` (active/idle/waiting_for_user/waitin
 
 ### 1. Add `last_updated` timestamp to Session type
 
-Add a `last_updated: number` field (epoch ms via `Date.now()`) to the `Session` interface. This is set client-side in `useClaudeWatch` whenever a session is created or its state changes.
+Add a `last_updated: number` field (epoch ms via `Date.now()`) to the `Session` interface. This is set client-side in `useBotsignal` whenever a session is created or its state changes.
 
 **Rationale**: The backend doesn't provide a timestamp. Client-side timestamps are sufficient since sorting is purely a display concern. Using `number` (epoch ms) avoids Date object overhead and simplifies comparison.
 
@@ -32,7 +32,7 @@ Apply sorting in `SessionGrid` using `useMemo` to derive a sorted copy of the se
 
 **Rationale**: Keeps the hook as a data source and the component responsible for presentation. Sorting in the hook would mix data management with display logic. `useMemo` avoids re-sorting on every render when sessions haven't changed.
 
-**Alternative considered**: Sorting in `useClaudeWatch` — rejected to maintain separation of concerns.
+**Alternative considered**: Sorting in `useBotsignal` — rejected to maintain separation of concerns.
 
 ### 3. State priority map
 

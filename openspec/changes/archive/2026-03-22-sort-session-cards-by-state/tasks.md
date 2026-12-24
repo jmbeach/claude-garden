@@ -4,7 +4,7 @@
 
 ## 2. Timestamp Tracking
 
-- [ ] 2.1 Set `last_updated` to `Date.now()` on each session in the `snapshot` event handler in `useClaudeWatch.ts`
+- [ ] 2.1 Set `last_updated` to `Date.now()` on each session in the `snapshot` event handler in `useBotsignal.ts`
 - [ ] 2.2 Set `last_updated` to `Date.now()` on the new session in the `session_added` event handler
 - [ ] 2.3 Update `last_updated` to `Date.now()` on the affected session in the `state_changed` event handler
 

@@ -76,7 +76,7 @@ Exact HSL values to be defined as constants at the top of `SessionTile.tsx`. Bor
 
 ### 7. Snapshot `last_updated`: Parse server-provided ISO timestamp
 
-**Choice**: In `useClaudeWatch`, parse the server's ISO string `last_updated` from snapshot events using `new Date(s.last_updated).getTime()` instead of overwriting with `Date.now()`. The `state_changed` and `session_added` events continue using `Date.now()` since they are real-time.
+**Choice**: In `useBotsignal`, parse the server's ISO string `last_updated` from snapshot events using `new Date(s.last_updated).getTime()` instead of overwriting with `Date.now()`. The `state_changed` and `session_added` events continue using `Date.now()` since they are real-time.
 
 **Why**: The server knows the actual last-update time. Overwriting with client time on reconnect makes stale sessions appear fresh, which would break the idle fade and mislead the timestamp display.
 

@@ -1,5 +1,5 @@
 import { renderHook, act } from "@testing-library/react";
-import { useClaudeWatch } from "../useClaudeWatch";
+import { useBotsignal } from "../useBotsignal";
 import type { Session } from "../../types";
 
 // --- Mock WebSocket ---
@@ -76,18 +76,18 @@ const makeSession = (overrides: Partial<Session> = {}): Session =>
   }) as Session;
 
 // =============================================================================
-// cg-mmm2: useClaudeWatch connects via WebSocket
+// cg-mmm2: useBotsignal connects via WebSocket
 // =============================================================================
-describe("cg-mmm2: useClaudeWatch WebSocket connection lifecycle", () => {
+describe("cg-mmm2: useBotsignal WebSocket connection lifecycle", () => {
   it("connects to the correct WebSocket URL with the provided token", () => {
-    renderHook(() => useClaudeWatch({ token: "my-token" }));
+    renderHook(() => useBotsignal({ token: "my-token" }));
 
     expect(MockWebSocket.instances).toHaveLength(1);
     expect(lastWs().url).toBe("ws://127.0.0.1:3456/ws?token=my-token");
   });
 
   it('reports "connected" status after WebSocket opens', () => {
-    const { result } = renderHook(() => useClaudeWatch({ token: "tok" }));
+    const { result } = renderHook(() => useBotsignal({ token: "tok" }));
 
     act(() => {
       lastWs().simulateOpen();
@@ -97,13 +97,13 @@ describe("cg-mmm2: useClaudeWatch WebSocket connection lifecycle", () => {
   });
 
   it('reports "disconnected" status before connection opens', () => {
-    const { result } = renderHook(() => useClaudeWatch({ token: "tok" }));
+    const { result } = renderHook(() => useBotsignal({ token: "tok" }));
 
     expect(result.current.status).toBe("disconnected");
   });
 
   it("closes the WebSocket on unmount", () => {
-    const { unmount } = renderHook(() => useClaudeWatch({ token: "tok" }));
+    const { unmount } = renderHook(() => useBotsignal({ token: "tok" }));
     const ws = lastWs();
 
     unmount();
@@ -112,18 +112,18 @@ describe("cg-mmm2: useClaudeWatch WebSocket connection lifecycle", () => {
   });
 
   it("does not connect when no token is provided", () => {
-    renderHook(() => useClaudeWatch({ token: "" }));
+    renderHook(() => useBotsignal({ token: "" }));
 
     expect(MockWebSocket.instances).toHaveLength(0);
   });
 });
 
 // =============================================================================
-// cg-tfkt: useClaudeWatch processes WebSocket events
+// cg-tfkt: useBotsignal processes WebSocket events
 // =============================================================================
-describe("cg-tfkt: useClaudeWatch event processing", () => {
+describe("cg-tfkt: useBotsignal event processing", () => {
   it("snapshot event replaces the entire session state", () => {
-    const { result } = renderHook(() => useClaudeWatch({ token: "tok" }));
+    const { result } = renderHook(() => useBotsignal({ token: "tok" }));
 
     act(() => {
       lastWs().simulateOpen();
@@ -146,7 +146,7 @@ describe("cg-tfkt: useClaudeWatch event processing", () => {
   });
 
   it("snapshot replaces previous sessions entirely", () => {
-    const { result } = renderHook(() => useClaudeWatch({ token: "tok" }));
+    const { result } = renderHook(() => useBotsignal({ token: "tok" }));
 
     act(() => {
       lastWs().simulateOpen();
@@ -168,7 +168,7 @@ describe("cg-tfkt: useClaudeWatch event processing", () => {
   });
 
   it("session_added event adds a new session", () => {
-    const { result } = renderHook(() => useClaudeWatch({ token: "tok" }));
+    const { result } = renderHook(() => useBotsignal({ token: "tok" }));
 
     act(() => {
       lastWs().simulateOpen();
@@ -192,7 +192,7 @@ describe("cg-tfkt: useClaudeWatch event processing", () => {
   });
 
   it("session_removed event removes a session by id", () => {
-    const { result } = renderHook(() => useClaudeWatch({ token: "tok" }));
+    const { result } = renderHook(() => useBotsignal({ token: "tok" }));
 
     act(() => {
       lastWs().simulateOpen();
@@ -219,7 +219,7 @@ describe("cg-tfkt: useClaudeWatch event processing", () => {
   });
 
   it("state_changed event updates the current_state of a session", () => {
-    const { result } = renderHook(() => useClaudeWatch({ token: "tok" }));
+    const { result } = renderHook(() => useBotsignal({ token: "tok" }));
 
     act(() => {
       lastWs().simulateOpen();
@@ -245,11 +245,11 @@ describe("cg-tfkt: useClaudeWatch event processing", () => {
 });
 
 // =============================================================================
-// cg-r5qb: useClaudeWatch auto-reconnect
+// cg-r5qb: useBotsignal auto-reconnect
 // =============================================================================
-describe("cg-r5qb: useClaudeWatch auto-reconnect", () => {
+describe("cg-r5qb: useBotsignal auto-reconnect", () => {
   it("reconnects when the WebSocket closes unexpectedly", () => {
-    renderHook(() => useClaudeWatch({ token: "tok" }));
+    renderHook(() => useBotsignal({ token: "tok" }));
 
     act(() => {
       lastWs().simulateOpen();
@@ -270,7 +270,7 @@ describe("cg-r5qb: useClaudeWatch auto-reconnect", () => {
   });
 
   it("does not reconnect on a clean close (code 1000)", () => {
-    renderHook(() => useClaudeWatch({ token: "tok" }));
+    renderHook(() => useBotsignal({ token: "tok" }));
 
     act(() => {
       lastWs().simulateOpen();
@@ -290,7 +290,7 @@ describe("cg-r5qb: useClaudeWatch auto-reconnect", () => {
   });
 
   it("uses exponential backoff for reconnect attempts", () => {
-    renderHook(() => useClaudeWatch({ token: "tok" }));
+    renderHook(() => useBotsignal({ token: "tok" }));
 
     act(() => {
       lastWs().simulateOpen();
@@ -329,7 +329,7 @@ describe("cg-r5qb: useClaudeWatch auto-reconnect", () => {
   });
 
   it('sets status to "reconnecting" while reconnecting', () => {
-    const { result } = renderHook(() => useClaudeWatch({ token: "tok" }));
+    const { result } = renderHook(() => useBotsignal({ token: "tok" }));
 
     act(() => {
       lastWs().simulateOpen();
@@ -348,9 +348,9 @@ describe("cg-r5qb: useClaudeWatch auto-reconnect", () => {
 // =============================================================================
 // cg-at22: state_changed event updates last_lines
 // =============================================================================
-describe("cg-at22: useClaudeWatch state_changed with last_lines", () => {
+describe("cg-at22: useBotsignal state_changed with last_lines", () => {
   it("updates session last_lines when state_changed event includes last_lines", () => {
-    const { result } = renderHook(() => useClaudeWatch({ token: "tok" }));
+    const { result } = renderHook(() => useBotsignal({ token: "tok" }));
 
     act(() => {
       lastWs().simulateOpen();
@@ -383,11 +383,11 @@ describe("cg-at22: useClaudeWatch state_changed with last_lines", () => {
 });
 
 // =============================================================================
-// cg-c64d: useClaudeWatch sets last_updated on snapshot sessions
+// cg-c64d: useBotsignal sets last_updated on snapshot sessions
 // =============================================================================
-describe("cg-c64d: useClaudeWatch sets last_updated on snapshot sessions", () => {
+describe("cg-c64d: useBotsignal sets last_updated on snapshot sessions", () => {
   it("each session has a last_updated field set to a number after snapshot event", () => {
-    const { result } = renderHook(() => useClaudeWatch({ token: "tok" }));
+    const { result } = renderHook(() => useBotsignal({ token: "tok" }));
 
     act(() => {
       lastWs().simulateOpen();
@@ -408,11 +408,11 @@ describe("cg-c64d: useClaudeWatch sets last_updated on snapshot sessions", () =>
 });
 
 // =============================================================================
-// cg-gt22: useClaudeWatch updates last_updated on state_changed
+// cg-gt22: useBotsignal updates last_updated on state_changed
 // =============================================================================
-describe("cg-gt22: useClaudeWatch updates last_updated on state_changed", () => {
+describe("cg-gt22: useBotsignal updates last_updated on state_changed", () => {
   it("updates last_updated to a newer timestamp when state_changed event is received", () => {
-    const { result } = renderHook(() => useClaudeWatch({ token: "tok" }));
+    const { result } = renderHook(() => useBotsignal({ token: "tok" }));
 
     act(() => {
       lastWs().simulateOpen();
@@ -444,11 +444,11 @@ describe("cg-gt22: useClaudeWatch updates last_updated on state_changed", () => 
 });
 
 // =============================================================================
-// cg-ttb1: useClaudeWatch sets last_updated on session_added
+// cg-ttb1: useBotsignal sets last_updated on session_added
 // =============================================================================
-describe("cg-ttb1: useClaudeWatch sets last_updated on session_added", () => {
+describe("cg-ttb1: useBotsignal sets last_updated on session_added", () => {
   it("new session has last_updated set to a number after session_added event", () => {
-    const { result } = renderHook(() => useClaudeWatch({ token: "tok" }));
+    const { result } = renderHook(() => useBotsignal({ token: "tok" }));
 
     act(() => {
       lastWs().simulateOpen();
@@ -484,7 +484,7 @@ describe("cg-2ufz: Snapshot event preserves server last_updated", () => {
     const serverIsoTimestamp = "2026-03-21T19:42:39.501137746+00:00";
     const expectedLastUpdated = new Date(serverIsoTimestamp).getTime();
 
-    const { result } = renderHook(() => useClaudeWatch({ token: "tok" }));
+    const { result } = renderHook(() => useBotsignal({ token: "tok" }));
 
     act(() => {
       lastWs().simulateOpen();

@@ -1,6 +1,6 @@
 ## Context
 
-Claude Garden is a greenfield single-page web application. It connects to a locally-running claudewatch daemon via WebSocket to display all active Claude Code sessions in real time. The claudewatch daemon already exposes a WebSocket API at `ws://127.0.0.1:3456/ws?token=<API_KEY>` that streams session lifecycle events.
+Claude Garden is a greenfield single-page web application. It connects to a locally-running botsignal daemon via WebSocket to display all active Claude Code sessions in real time. The botsignal daemon already exposes a WebSocket API at `ws://127.0.0.1:3456/ws?token=<API_KEY>` that streams session lifecycle events.
 
 ## Goals / Non-Goals
 
@@ -13,7 +13,7 @@ Claude Garden is a greenfield single-page web application. It connects to a loca
 **Non-Goals:**
 - Controlling or interacting with sessions (read-only display)
 - Persisting session history or analytics
-- Supporting remote (non-loopback) claudewatch connections
+- Supporting remote (non-loopback) botsignal connections
 - Mobile-optimized layout (desktop-first)
 
 ## Decisions
@@ -27,7 +27,7 @@ React with Vite for fast development and HMR. Lightweight for a single-page dash
 Utility-first CSS for rapid grid layout and state-based styling. No component library needed for this scope.
 
 ### WebSocket management: Custom hook
-A `useClaudeWatch` React hook that manages the WebSocket lifecycle — connect, reconnect, parse events, and expose session state. This keeps WebSocket logic isolated and testable.
+A `useBotsignal` React hook that manages the WebSocket lifecycle — connect, reconnect, parse events, and expose session state. This keeps WebSocket logic isolated and testable.
 
 **Alternatives considered:** A state management library like Zustand (overkill for a single data source).
 
@@ -44,5 +44,5 @@ Map session states to visual indicators:
 ## Risks / Trade-offs
 
 - **[WebSocket disconnection]** → Auto-reconnect with exponential backoff; show a connection status banner when disconnected
-- **[Token stored in localStorage]** → Acceptable since claudewatch only binds to loopback; document the security model
+- **[Token stored in localStorage]** → Acceptable since botsignal only binds to loopback; document the security model
 - **[Many sessions]** → Grid layout handles scaling naturally; no pagination needed for realistic session counts

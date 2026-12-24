@@ -2,11 +2,11 @@
 
 - [ ] 1.1 Initialize React + TypeScript project with Vite
 - [ ] 1.2 Install and configure Tailwind CSS
-- [ ] 1.3 Define TypeScript types for claudewatch WebSocket messages and session data
+- [ ] 1.3 Define TypeScript types for botsignal WebSocket messages and session data
 
 ## 2. WebSocket Connection
 
-- [ ] 2.1 Create `useClaudeWatch` hook with WebSocket connect/disconnect lifecycle
+- [ ] 2.1 Create `useBotsignal` hook with WebSocket connect/disconnect lifecycle
 - [ ] 2.2 Implement event parsing for snapshot, session_added, session_removed, and state_changed events
 - [ ] 2.3 Add auto-reconnect with exponential backoff on connection loss
 - [ ] 2.4 Expose connection status (connected, disconnected, reconnecting) from the hook
@@ -32,4 +32,4 @@
 ## 6. Integration & Polish
 
 - [ ] 6.1 Wire up App component: token screen → connected dashboard flow
-- [ ] 6.2 Verify real-time updates work end-to-end with a running claudewatch daemon
+- [ ] 6.2 Verify real-time updates work end-to-end with a running botsignal daemon

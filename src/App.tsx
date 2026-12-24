@@ -1,6 +1,6 @@
 import { useState, useCallback } from "react";
 import { TokenInput } from "./components/TokenInput";
-import { useClaudeWatch } from "./hooks/useClaudeWatch";
+import { useBotsignal } from "./hooks/useBotsignal";
 import { useTheme } from "./hooks/useTheme";
 import ConnectionStatus from "./components/ConnectionStatus";
 import SessionGrid from "./components/SessionGrid";
@@ -9,7 +9,7 @@ import "./App.css";
 
 function App() {
   const [token, setToken] = useState("");
-  const { sessions, status } = useClaudeWatch({ token });
+  const { sessions, status } = useBotsignal({ token });
   const { theme, toggleTheme } = useTheme();
 
   const host = "127.0.0.1";
