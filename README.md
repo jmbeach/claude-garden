@@ -2,7 +2,7 @@
 
 A local web dashboard for watching all of your running Claude Code sessions at once.
 
-Claude Garden connects to the [botsignal](https://github.com/jmbeach/botsignal) daemon (formerly `claudewatch`) and shows each session as a card that updates in real time, so you can see which ones need you.
+Claude Garden connects to the [botsignal](https://github.com/jmbeach/botsignal) daemon and shows each session as a card that updates in real time, so you can see which ones need you.
 
 ## Features
 
