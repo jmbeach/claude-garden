@@ -1,6 +1,6 @@
 ## Context
 
-The claude-garden dashboard connects to a claudewatch WebSocket API that streams session metadata. Session tiles currently show ID, cwd, state, and permission mode. The API now also returns `last_lines` — the last 5 lines from each session's JSONL transcript — on snapshot, session_added, and state_changed events.
+The claude-garden dashboard connects to a botsignal WebSocket API that streams session metadata. Session tiles currently show ID, cwd, state, and permission mode. The API now also returns `last_lines` — the last 5 lines from each session's JSONL transcript — on snapshot, session_added, and state_changed events.
 
 Each line in `last_lines` is a JSON object with a `message` property containing `content` (array of blocks) and other fields. The `type` field on the message indicates whether it's a `user` or `assistant` entry.
 
@@ -61,7 +61,7 @@ Show a small preview line at the bottom of each tile:
 
 ### 4. Propagate `last_lines` through existing WebSocket events
 
-The `state_changed` event data object will include `last_lines` alongside the existing `session_id` and `state` fields. The `useClaudeWatch` hook merger already spreads event data into the session — no new event type needed.
+The `state_changed` event data object will include `last_lines` alongside the existing `session_id` and `state` fields. The `useBotsignal` hook merger already spreads event data into the session — no new event type needed.
 
 ## Risks / Trade-offs
 

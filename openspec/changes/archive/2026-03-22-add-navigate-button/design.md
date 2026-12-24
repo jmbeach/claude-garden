@@ -1,8 +1,8 @@
 ## Context
 
-The claudewatch daemon already implements `POST /navigate` which activates the terminal app and focuses the tmux pane for a given session. The claude-garden React frontend displays session tiles but has no mechanism to invoke navigation. Users must manually find and switch to the correct terminal pane.
+The botsignal daemon already implements `POST /navigate` which activates the terminal app and focuses the tmux pane for a given session. The claude-garden React frontend displays session tiles but has no mechanism to invoke navigation. Users must manually find and switch to the correct terminal pane.
 
-The frontend authenticates to claudewatch via a bearer token stored in React state (entered via `TokenInput`). The base URL is derived from the current WebSocket connection host/port.
+The frontend authenticates to botsignal via a bearer token stored in React state (entered via `TokenInput`). The base URL is derived from the current WebSocket connection host/port.
 
 ## Goals / Non-Goals
 
@@ -40,6 +40,6 @@ On error (404, 422), briefly change the button appearance (red flash / tooltip).
 
 ## Risks / Trade-offs
 
-- **[Cross-origin]** If the frontend is served from a different origin than claudewatch, CORS must allow the request. → Mitigation: claudewatch already handles CORS for the WebSocket; verify it applies to POST routes too.
+- **[Cross-origin]** If the frontend is served from a different origin than botsignal, CORS must allow the request. → Mitigation: botsignal already handles CORS for the WebSocket; verify it applies to POST routes too.
 - **[No tmux pane]** Some sessions may lack a tmux pane (422 response). → Mitigation: Disable or hide the button when `session.tmux_pane` is absent.
 - **[macOS only]** Terminal activation uses macOS-specific APIs. → Mitigation: This is an existing backend constraint; frontend just calls the endpoint.

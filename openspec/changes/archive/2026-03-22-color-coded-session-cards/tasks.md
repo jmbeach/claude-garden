@@ -5,7 +5,7 @@
 
 ## 2. Server Timestamp Fix
 
-- [x] 2.1 Update `useClaudeWatch` snapshot handler to parse server-provided `last_updated` ISO string via `new Date(s.last_updated).getTime()` instead of overwriting with `Date.now()`
+- [x] 2.1 Update `useBotsignal` snapshot handler to parse server-provided `last_updated` ISO string via `new Date(s.last_updated).getTime()` instead of overwriting with `Date.now()`
 
 ## 3. Card Color System
 

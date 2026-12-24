@@ -1,22 +1,22 @@
 import { useState, useEffect, useRef, useCallback } from "react";
-import type { Session, ConnectionStatus, ClaudeWatchEvent } from "../types";
+import type { Session, ConnectionStatus, BotsignalEvent } from "../types";
 
-interface UseClaudeWatchOptions {
+interface UseBotsignalOptions {
   token: string;
   host?: string;
   port?: number;
 }
 
-interface UseClaudeWatchResult {
+interface UseBotsignalResult {
   sessions: Session[];
   status: ConnectionStatus;
 }
 
-export function useClaudeWatch({
+export function useBotsignal({
   token,
   host = "127.0.0.1",
   port = 3456,
-}: UseClaudeWatchOptions): UseClaudeWatchResult {
+}: UseBotsignalOptions): UseBotsignalResult {
   const [sessions, setSessions] = useState<Session[]>([]);
   const [status, setStatus] = useState<ConnectionStatus>("disconnected");
   const attemptRef = useRef(0);
@@ -33,7 +33,7 @@ export function useClaudeWatch({
     };
 
     ws.onmessage = (ev: MessageEvent) => {
-      let event: ClaudeWatchEvent;
+      let event: BotsignalEvent;
       try {
         event = JSON.parse(ev.data);
       } catch {

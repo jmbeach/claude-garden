@@ -27,5 +27,5 @@ Session cards currently use only a small colored dot to indicate state, making i
 - `src/components/SessionTile.tsx` — primary changes for card coloring and timestamp display
 - `src/types.ts` — no schema changes needed (`last_updated` already exists on sessions)
 - `src/index.css` — may need CSS custom properties or keyframes for the idle fade effect
-- `src/hooks/useClaudeWatch.ts` — no changes needed (`last_updated` already tracked)
+- `src/hooks/useBotsignal.ts` — no changes needed (`last_updated` already tracked)
 - Tests in `src/components/__tests__/` will need updates for new visual behavior

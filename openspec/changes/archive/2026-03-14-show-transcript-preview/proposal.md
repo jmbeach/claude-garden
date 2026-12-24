@@ -23,5 +23,5 @@ Session tiles currently show only metadata (ID, cwd, state, permission mode) wit
 
 - **Types**: `Session` interface gains `last_lines` field
 - **Components**: `SessionTile` renders preview text
-- **Hook**: `useClaudeWatch` must propagate `last_lines` from API events
+- **Hook**: `useBotsignal` must propagate `last_lines` from API events
 - **No new dependencies**

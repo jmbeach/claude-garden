@@ -20,5 +20,5 @@ Session cards in the dashboard are currently displayed in arbitrary order (inser
 ## Impact
 
 - `src/components/SessionGrid.tsx` — apply sort before rendering
-- `src/hooks/useClaudeWatch.ts` — track `last_updated` timestamp on state changes
+- `src/hooks/useBotsignal.ts` — track `last_updated` timestamp on state changes
 - `src/types.ts` — add `last_updated` field to `Session` interface

@@ -4,18 +4,18 @@
 TBD - created by archiving change claude-garden. Update Purpose after archive.
 ## Requirements
 ### Requirement: WebSocket connection
-The application SHALL connect to the claudewatch WebSocket endpoint at the configured host and port with the provided API token.
+The application SHALL connect to the botsignal WebSocket endpoint at the configured host and port with the provided API token.
 
 #### Scenario: Successful connection
-- **WHEN** the user provides a valid API token and the claudewatch daemon is running
+- **WHEN** the user provides a valid API token and the botsignal daemon is running
 - **THEN** the application SHALL establish a WebSocket connection to `ws://<host>:<port>/ws?token=<API_KEY>`
 
 #### Scenario: Connection refused
-- **WHEN** the claudewatch daemon is not running or unreachable
+- **WHEN** the botsignal daemon is not running or unreachable
 - **THEN** the application SHALL display a connection error message
 
 ### Requirement: Token input
-The application SHALL provide a form for the user to enter the claudewatch API token before connecting.
+The application SHALL provide a form for the user to enter the botsignal API token before connecting.
 
 #### Scenario: First visit
 - **WHEN** the user opens the application with no stored token
@@ -30,7 +30,7 @@ The application SHALL provide a form for the user to enter the claudewatch API t
 - **THEN** the application SHALL automatically attempt to connect using the stored token
 
 ### Requirement: Event processing
-The application SHALL process all claudewatch WebSocket events and maintain an accurate session state map.
+The application SHALL process all botsignal WebSocket events and maintain an accurate session state map.
 
 #### Scenario: Snapshot event
 - **WHEN** a `snapshot` event is received

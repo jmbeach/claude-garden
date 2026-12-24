@@ -1,10 +1,10 @@
 ## Why
 
-The claudewatch daemon already exposes a `POST /navigate` endpoint that activates a terminal and focuses the tmux pane for a given session. However, the claude-garden frontend has no way to invoke it — users must switch to their terminal manually. Adding a "Go to terminal" button on each session tile lets users jump directly to a session's pane with a single click.
+The botsignal daemon already exposes a `POST /navigate` endpoint that activates a terminal and focuses the tmux pane for a given session. However, the claude-garden frontend has no way to invoke it — users must switch to their terminal manually. Adding a "Go to terminal" button on each session tile lets users jump directly to a session's pane with a single click.
 
 ## What Changes
 
-- Add a navigate button to `SessionTile` that sends `POST /navigate` with the session's ID to the claudewatch API
+- Add a navigate button to `SessionTile` that sends `POST /navigate` with the session's ID to the botsignal API
 - Create a small API helper in the frontend to call the navigate endpoint with the stored auth token
 - Handle error states (session not found, no tmux pane) with user-visible feedback
 
@@ -12,7 +12,7 @@ The claudewatch daemon already exposes a `POST /navigate` endpoint that activate
 
 ### New Capabilities
 
-- `navigate-button`: Click-to-navigate UI on session tiles that calls the claudewatch `POST /navigate` endpoint
+- `navigate-button`: Click-to-navigate UI on session tiles that calls the botsignal `POST /navigate` endpoint
 
 ### Modified Capabilities
 

@@ -60,7 +60,7 @@ export interface StateChangedEvent {
   };
 }
 
-export type ClaudeWatchEvent =
+export type BotsignalEvent =
   | SnapshotEvent
   | SessionAddedEvent
   | SessionRemovedEvent
