@@ -1,4 +1,4 @@
-import { render, screen } from "@testing-library/react";
+import { render } from "@testing-library/react";
 import SessionTile from "../SessionTile";
 import SessionGrid from "../SessionGrid";
 import ConnectionStatus from "../ConnectionStatus";
@@ -56,6 +56,7 @@ const mockSession: Session = {
   tmux_pane: null,
   terminal_app: null,
   current_state: "active",
+  last_updated: Date.now(),
 };
 
 // =============================================================================
