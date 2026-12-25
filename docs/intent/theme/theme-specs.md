@@ -17,7 +17,7 @@ Design: [theme-design.md](theme-design.md)
 
 ## Whole page
 
-- [ ] **THEME-PAGE-001**: When the theme changes, every part of the page shall change with it, whatever sessions have been added or removed.
+- [x] **THEME-PAGE-001**: When the theme changes, every part of the page shall change with it, whatever sessions have been added or removed.
 - [ ] **THEME-PAGE-002**: When the page loads, the dashboard shall apply the theme before anything is drawn.
 
 ## Backdrop

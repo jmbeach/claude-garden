@@ -1,5 +1,10 @@
 import { useState, useEffect, useRef, useCallback } from "react";
-import type { Session, ConnectionStatus, BotsignalEvent } from "../types";
+import type {
+  Session,
+  SessionPayload,
+  ConnectionStatus,
+  BotsignalEvent,
+} from "../types";
 
 interface UseBotsignalOptions {
   token: string;
@@ -10,6 +15,12 @@ interface UseBotsignalOptions {
 interface UseBotsignalResult {
   sessions: Session[];
   status: ConnectionStatus;
+}
+
+// @spec CONN-DATA-001, CONN-DATA-002, CONN-DATA-004
+function toSession(payload: SessionPayload): Session {
+  const time = Date.parse(payload.last_updated ?? "");
+  return { ...payload, last_updated: Number.isNaN(time) ? undefined : time };
 }
 
 export function useBotsignal({
@@ -41,22 +52,18 @@ export function useBotsignal({
       }
       switch (event.event) {
         case "snapshot":
-          setSessions(
-            event.data.claudes.map((s) => ({
-              ...s,
-              last_updated: s.last_updated
-                ? new Date(s.last_updated as unknown as string).getTime() ||
-                  Date.now()
-                : Date.now(),
-            })),
-          );
+          setSessions(event.data.claudes.map(toSession));
           break;
         case "session_added":
+        case "session_updated": {
+          // @spec CONN-LIST-002, CONN-LIST-003, CONN-LIST-004, CONN-LIST-005
+          const session = toSession(event.data.session);
           setSessions((prev) => [
-            ...prev,
-            { ...event.data.session, last_updated: Date.now() },
+            ...prev.filter((s) => s.session_id !== session.session_id),
+            session,
           ]);
           break;
+        }
         case "session_removed":
           setSessions((prev) =>
             prev.filter((s) => s.session_id !== event.data.session_id),
@@ -70,9 +77,6 @@ export function useBotsignal({
                     ...s,
                     current_state: event.data.state,
                     last_updated: Date.now(),
-                    ...(event.data.last_lines !== undefined && {
-                      last_lines: event.data.last_lines,
-                    }),
                   }
                 : s,
             ),

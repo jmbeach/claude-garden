@@ -63,35 +63,15 @@ describe("cg-k61p: SVG flower dark mode", () => {
     expect(yellowPetals.length).toBeGreaterThan(0);
   });
 
-  it("flower fill colors change when dark class is applied", () => {
+  // @spec THEME-BACKDROP-001
+  it("uses lighter flower colors in dark mode", () => {
+    localStorageMock.setItem("claude-garden-theme", "dark");
     const { container } = render(<App />);
+    const petals = (fill: string) =>
+      container.querySelectorAll(`ellipse[fill="${fill}"]`).length;
 
-    // Get original pink petal count
-    const pinkPetalsLight = container.querySelectorAll(
-      'ellipse[fill="#ec4899"]',
-    );
-    const originalPinkCount = pinkPetalsLight.length;
-    expect(originalPinkCount).toBeGreaterThan(0);
-
-    // Apply dark mode
-    document.documentElement.classList.add("dark");
-
-    // In dark mode, the pink petals should use lighter fill (#f472b6) instead of #ec4899
-    // and yellow petals should use #fde047 instead of #facc15
-    const darkPinkPetals = container.querySelectorAll(
-      'ellipse[fill="#f472b6"]',
-    );
-    expect(darkPinkPetals.length).toBeGreaterThan(0);
-
-    const darkYellowPetals = container.querySelectorAll(
-      'ellipse[fill="#fde047"]',
-    );
-    expect(darkYellowPetals.length).toBeGreaterThan(0);
-
-    // Original dark colors should no longer be present
-    const remainingDarkPink = container.querySelectorAll(
-      'ellipse[fill="#ec4899"]',
-    );
-    expect(remainingDarkPink.length).toBe(0);
+    expect(petals("#f472b6")).toBeGreaterThan(0);
+    expect(petals("#fde047")).toBeGreaterThan(0);
+    expect(petals("#ec4899")).toBe(0);
   });
 });

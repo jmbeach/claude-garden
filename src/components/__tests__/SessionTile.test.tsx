@@ -43,13 +43,13 @@ describe("SessionTile", () => {
     );
   });
 
-  it("displays a green indicator for active state", () => {
+  it("displays a blue indicator for active state", () => {
     render(<SessionTile session={makeSession({ current_state: "active" })} />);
     const indicator = screen.getByTestId("state-indicator");
     expect(indicator).toHaveClass("blue");
   });
 
-  it("displays a gray indicator for idle state", () => {
+  it("displays a green indicator for idle state", () => {
     render(<SessionTile session={makeSession({ current_state: "idle" })} />);
     const indicator = screen.getByTestId("state-indicator");
     expect(indicator).toHaveClass("green");
@@ -106,8 +106,7 @@ describe("SessionTile", () => {
 
     const preview = screen.getByTestId("transcript-preview");
     expect(preview).toBeInTheDocument();
-    expect(preview).toHaveTextContent(">");
-    expect(preview).toHaveTextContent("Some response");
+    expect(preview).toHaveTextContent("Agent: Some response");
   });
 
   // cg-a7o6: SessionTile hides transcript preview when no last_lines
@@ -163,10 +162,6 @@ describe("SessionTile", () => {
     expect(onNavigate).toHaveBeenCalledWith("sess-nav-test");
   });
 });
-
-vi.mock("../../hooks/useTheme", () => ({
-  useTheme: () => ({ theme: "light", toggleTheme: vi.fn() }),
-}));
 
 vi.mock("../../utils/formatRelativeTime", () => ({
   formatRelativeTime: () => "5 minutes ago",
@@ -413,5 +408,87 @@ describe("SessionTile – timestamp display (cg-82oa)", () => {
     const timestamp = screen.getByTestId("session-timestamp");
     expect(timestamp).toBeInTheDocument();
     expect(timestamp).toHaveTextContent("5 minutes ago");
+  });
+});
+
+describe("SessionTile with missing or unrecognized values", () => {
+  const card = (container: HTMLElement) => container.firstChild as HTMLElement;
+
+  // @spec CARD-ID-003
+  it("shows the rest of the card when there is no folder", () => {
+    render(<SessionTile session={makeSession({ cwd: null })} />);
+    expect(screen.getByText("Unknown folder")).toBeInTheDocument();
+    expect(screen.getByTestId("session-id")).toBeInTheDocument();
+  });
+
+  // @spec CARD-STATE-001
+  it.each([
+    ["active", "Active"],
+    ["idle", "Idle"],
+    ["waiting_for_user", "Waiting for user"],
+    ["waiting_for_permission", "Waiting for permission"],
+  ])("labels the %s state", (current_state, label) => {
+    render(<SessionTile session={makeSession({ current_state })} />);
+    expect(screen.getByText(label)).toBeInTheDocument();
+  });
+
+  // @spec CARD-STATE-006, CARD-STATE-007
+  it.each([
+    ["compacting", "compacting"],
+    [null, "Unknown"],
+  ])("shows a neutral card for the state %s", (current_state, label) => {
+    const { container } = render(
+      <SessionTile session={makeSession({ current_state })} />,
+    );
+    expect(screen.getByText(label)).toBeInTheDocument();
+    expect(screen.getByTestId("state-indicator")).toHaveClass("gray");
+    expect(
+      rgbToSaturation(card(container).style.backgroundColor),
+    ).toBeLessThanOrEqual(10);
+  });
+
+  // @spec CARD-MODE-003
+  it("shows no badge when there is no permission mode", () => {
+    render(<SessionTile session={makeSession({ permission_mode: null })} />);
+    expect(screen.queryByTestId("permission-mode")).not.toBeInTheDocument();
+  });
+
+  // @spec CARD-AGE-004, CARD-FADE-002
+  it("shows no age and no green when an idle session has no time", () => {
+    const { container } = render(
+      <SessionTile
+        session={makeSession({
+          current_state: "idle",
+          last_updated: undefined,
+        })}
+      />,
+    );
+    expect(screen.queryByTestId("session-timestamp")).not.toBeInTheDocument();
+    expect(
+      rgbToSaturation(card(container).style.backgroundColor),
+    ).toBeLessThanOrEqual(10);
+  });
+});
+
+describe("SessionTile preview display", () => {
+  const renderPreview = (type: string, content: string) => {
+    render(
+      <SessionTile
+        session={makeSession({ last_lines: [{ type, message: { content } }] })}
+      />,
+    );
+    return screen.getByTestId("transcript-preview");
+  };
+
+  // @spec TRANSCRIPT-SHOW-001
+  it("labels who spoke", () => {
+    expect(renderPreview("user", "Fix it")).toHaveTextContent("You: Fix it");
+  });
+
+  // @spec TRANSCRIPT-SHOW-002, TRANSCRIPT-SHOW-003
+  it("keeps line breaks and scrolls long text", () => {
+    const preview = renderPreview("assistant", "one\ntwo");
+    expect(preview.textContent).toBe("Agent: one\ntwo");
+    expect(preview).toHaveClass("whitespace-pre-wrap", "overflow-y-auto");
   });
 });

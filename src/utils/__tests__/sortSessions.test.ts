@@ -1,18 +1,14 @@
 import { describe, it, expect } from "vitest";
 import { sortSessions } from "../../utils/sortSessions";
-import type { Session, SessionState } from "../../types";
-
-interface SessionWithTimestamp extends Session {
-  last_updated: number;
-}
+import type { Session } from "../../types";
 
 function makeSession(
-  overrides: Partial<SessionWithTimestamp> & {
+  overrides: Partial<Session> & {
     session_id: string;
-    current_state: SessionState;
-    last_updated: number;
+    current_state: Session["current_state"];
+    last_updated: number | undefined;
   },
-): SessionWithTimestamp {
+): Session {
   return {
     transcript_path: "/tmp/transcript",
     cwd: "/tmp",
@@ -280,5 +276,47 @@ describe("cg-ygub: sortSessions tie-breaks same-state sessions by recency", () =
 
     expect(result[0].session_id).toBe("newer");
     expect(result[1].session_id).toBe("older");
+  });
+});
+
+describe("sortSessions with missing or unrecognized values", () => {
+  const s = (
+    session_id: string,
+    current_state: Session["current_state"],
+    last_updated: number | undefined,
+  ) => makeSession({ session_id, current_state, last_updated });
+  const ids = (sessions: Session[]) =>
+    sortSessions(sessions).map((x) => x.session_id);
+
+  // @spec GRID-ORDER-004
+  it("places unrecognized and missing states after idle sessions", () => {
+    expect(
+      ids([
+        s("unknown", "unknown", 9),
+        s("waiting", "waiting_for_user", 1),
+        s("none", null, 8),
+        s("active", "active", 2),
+        s("idle", "idle", 3),
+      ]),
+    ).toEqual(["waiting", "active", "idle", "unknown", "none"]);
+  });
+
+  // @spec GRID-ORDER-005
+  it("places sessions without a time last within their priority", () => {
+    expect(
+      ids([
+        s("idle-none", "idle", undefined),
+        s("idle-old", "idle", 3),
+        s("active-none", "active", undefined),
+        s("idle-new", "idle", 5),
+        s("active-old", "active", 1),
+      ]),
+    ).toEqual([
+      "active-old",
+      "active-none",
+      "idle-new",
+      "idle-old",
+      "idle-none",
+    ]);
   });
 });
