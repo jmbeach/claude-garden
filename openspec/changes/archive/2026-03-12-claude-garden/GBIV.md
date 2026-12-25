@@ -1,2 +1,0 @@
-- Add support for pinning (Blocked by backend)
-- Setup watch commands and hooks to block npm / npx / vite. All that should be done with watch commands and claude should just read logs

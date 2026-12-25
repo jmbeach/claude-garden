@@ -49,7 +49,7 @@ The dashboard expects the daemon at `127.0.0.1:3456`, which is currently hardcod
 | `npm run build` | Type-check and build for production |
 | `npm run lint` | Run ESLint |
 
-Built with React, TypeScript, Vite, and Tailwind CSS. Feature specs live in [`openspec/specs`](openspec/specs).
+Built with React, TypeScript, Vite, and Tailwind CSS. The design and specs live in [`docs/`](docs/high-level-design.md).
 
 ## License
 
