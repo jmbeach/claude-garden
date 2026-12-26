@@ -62,7 +62,7 @@ afterEach(() => {
 
 // --- Helpers ---
 
-// Omits last_updated by default, as the server may, so tests can verify the hook sets it.
+// Omits last_updated by default, as the server may.
 const makeSession = (overrides: Partial<Session> = {}): Session =>
   ({
     session_id: "sess-1",
@@ -346,68 +346,6 @@ describe("cg-r5qb: useBotsignal auto-reconnect", () => {
 });
 
 // =============================================================================
-// cg-at22: state_changed event updates last_lines
-// =============================================================================
-describe("cg-at22: useBotsignal state_changed with last_lines", () => {
-  it("updates session last_lines when state_changed event includes last_lines", () => {
-    const { result } = renderHook(() => useBotsignal({ token: "tok" }));
-
-    act(() => {
-      lastWs().simulateOpen();
-      lastWs().simulateMessage({
-        event: "snapshot",
-        data: {
-          claudes: [
-            makeSession({ session_id: "target", current_state: "active" }),
-          ],
-        },
-      });
-    });
-
-    const lastLines = [
-      {
-        type: "assistant",
-        message: { content: [{ text: "Hello world", type: "text" }] },
-      },
-    ];
-
-    act(() => {
-      lastWs().simulateMessage({
-        event: "state_changed",
-        data: { session_id: "target", state: "idle", last_lines: lastLines },
-      });
-    });
-
-    expect(result.current.sessions[0].last_lines).toEqual(lastLines);
-  });
-});
-
-// =============================================================================
-// cg-c64d: useBotsignal sets last_updated on snapshot sessions
-// =============================================================================
-describe("cg-c64d: useBotsignal sets last_updated on snapshot sessions", () => {
-  it("each session has a last_updated field set to a number after snapshot event", () => {
-    const { result } = renderHook(() => useBotsignal({ token: "tok" }));
-
-    act(() => {
-      lastWs().simulateOpen();
-      lastWs().simulateMessage({
-        event: "snapshot",
-        data: {
-          claudes: [
-            makeSession({ session_id: "a" }),
-            makeSession({ session_id: "b" }),
-          ],
-        },
-      });
-    });
-
-    expect(typeof result.current.sessions[0].last_updated).toBe("number");
-    expect(typeof result.current.sessions[1].last_updated).toBe("number");
-  });
-});
-
-// =============================================================================
 // cg-gt22: useBotsignal updates last_updated on state_changed
 // =============================================================================
 describe("cg-gt22: useBotsignal updates last_updated on state_changed", () => {
@@ -420,7 +358,11 @@ describe("cg-gt22: useBotsignal updates last_updated on state_changed", () => {
         event: "snapshot",
         data: {
           claudes: [
-            makeSession({ session_id: "target", current_state: "active" }),
+            makeSession({
+              session_id: "target",
+              current_state: "active",
+              last_updated: new Date().toISOString() as unknown as number,
+            }),
           ],
         },
       });
@@ -440,36 +382,6 @@ describe("cg-gt22: useBotsignal updates last_updated on state_changed", () => {
     expect(result.current.sessions[0].last_updated).toBeGreaterThan(
       initialLastUpdated,
     );
-  });
-});
-
-// =============================================================================
-// cg-ttb1: useBotsignal sets last_updated on session_added
-// =============================================================================
-describe("cg-ttb1: useBotsignal sets last_updated on session_added", () => {
-  it("new session has last_updated set to a number after session_added event", () => {
-    const { result } = renderHook(() => useBotsignal({ token: "tok" }));
-
-    act(() => {
-      lastWs().simulateOpen();
-      lastWs().simulateMessage({
-        event: "snapshot",
-        data: { claudes: [] },
-      });
-    });
-
-    act(() => {
-      lastWs().simulateMessage({
-        event: "session_added",
-        data: { session: makeSession({ session_id: "new-sess" }) },
-      });
-    });
-
-    const newSession = result.current.sessions.find(
-      (s: Session) => s.session_id === "new-sess",
-    );
-    expect(newSession).toBeTruthy();
-    expect(typeof newSession!.last_updated).toBe("number");
   });
 });
 
@@ -509,4 +421,96 @@ describe("cg-2ufz: Snapshot event preserves server last_updated", () => {
       new Date("2026-03-22T00:00:00Z").getTime(),
     );
   });
+});
+
+describe("useBotsignal full-session events", () => {
+  const SERVER_TIME = "2026-03-21T19:42:39.501Z";
+
+  function connectWith(claudes: Session[]) {
+    const { result } = renderHook(() => useBotsignal({ token: "tok" }));
+    act(() => {
+      lastWs().simulateOpen();
+      lastWs().simulateMessage({ event: "snapshot", data: { claudes } });
+    });
+    const send = (event: string, session: Partial<Session>) =>
+      act(() => {
+        lastWs().simulateMessage({
+          event,
+          data: { session: makeSession(session) },
+        });
+      });
+    return { result, send };
+  }
+
+  // @spec CONN-LIST-003
+  it("replaces a session that is added again", () => {
+    const { result, send } = connectWith([makeSession({ cwd: "/old" })]);
+
+    send("session_added", { cwd: "/new" });
+
+    expect(result.current.sessions).toHaveLength(1);
+    expect(result.current.sessions[0].cwd).toBe("/new");
+  });
+
+  // @spec CONN-LIST-004
+  it("replaces the whole session on session_updated", () => {
+    const { result, send } = connectWith([
+      makeSession({ session_id: "other" }),
+      makeSession(),
+    ]);
+    const last_lines = [{ type: "assistant", message: { content: "Done" } }];
+
+    send("session_updated", {
+      current_state: "idle",
+      permission_mode: "plan",
+      last_lines,
+    });
+
+    expect(result.current.sessions).toHaveLength(2);
+    expect(
+      result.current.sessions.find((s) => s.session_id === "sess-1"),
+    ).toMatchObject({
+      current_state: "idle",
+      permission_mode: "plan",
+      last_lines,
+    });
+  });
+
+  // @spec CONN-LIST-005
+  it("adds an unknown session on session_updated", () => {
+    const { result, send } = connectWith([]);
+
+    send("session_updated", { session_id: "late" });
+
+    expect(result.current.sessions.map((s) => s.session_id)).toEqual(["late"]);
+  });
+
+  // @spec CONN-DATA-002
+  it.each(["session_added", "session_updated"])(
+    "uses botsignal's time on %s",
+    (event) => {
+      const { result, send } = connectWith([]);
+
+      send(event, { last_updated: SERVER_TIME as unknown as number });
+
+      expect(result.current.sessions[0].last_updated).toBe(
+        Date.parse(SERVER_TIME),
+      );
+    },
+  );
+
+  // @spec CONN-DATA-004
+  it.each([undefined, null, "not a time"])(
+    "leaves a last-updated time of %s absent",
+    (time) => {
+      const last_updated = time as unknown as number;
+      const { result, send } = connectWith([makeSession({ last_updated })]);
+      send("session_added", { session_id: "added", last_updated });
+
+      expect(result.current.sessions.map((s) => s.last_updated)).toEqual([
+        undefined,
+        undefined,
+      ]);
+    },
+  );
 });

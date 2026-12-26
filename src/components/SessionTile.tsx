@@ -1,28 +1,30 @@
 import type { Session, SessionState } from "../types";
 import { getTranscriptPreview } from "../utils/getTranscriptPreview";
-import { useTheme } from "../hooks/useTheme";
+import { useCurrentTheme } from "../hooks/useTheme";
 import { formatRelativeTime } from "../utils/formatRelativeTime";
 
-const stateColorMap: Record<SessionState, string> = {
-  active: "blue",
-  idle: "green",
-  waiting_for_user: "amber",
-  waiting_for_permission: "orange",
+const stateLook: Record<SessionState, { dot: string; label: string }> = {
+  active: { dot: "blue bg-blue-500 dark:bg-blue-400", label: "Active" },
+  idle: { dot: "green bg-green-500 dark:bg-green-400", label: "Idle" },
+  waiting_for_user: {
+    dot: "amber bg-amber-500 dark:bg-amber-400",
+    label: "Waiting for user",
+  },
+  waiting_for_permission: {
+    dot: "orange bg-orange-500 dark:bg-orange-400",
+    label: "Waiting for permission",
+  },
 };
 
-const stateBgMap: Record<SessionState, string> = {
-  active: "bg-blue-500 dark:bg-blue-400",
-  idle: "bg-green-500 dark:bg-green-400",
-  waiting_for_user: "bg-amber-500 dark:bg-amber-400",
-  waiting_for_permission: "bg-orange-500 dark:bg-orange-400",
-};
-
-const stateLabel: Record<SessionState, string> = {
-  active: "Active",
-  idle: "Idle",
-  waiting_for_user: "Waiting for user",
-  waiting_for_permission: "Waiting for permission",
-};
+// @spec CARD-STATE-001, CARD-STATE-002, CARD-STATE-006, CARD-STATE-007
+function getStateLook(state: string | null): { dot: string; label: string } {
+  return (
+    stateLook[state as SessionState] ?? {
+      dot: "gray bg-stone-400 dark:bg-stone-500",
+      label: state || "Unknown",
+    }
+  );
+}
 
 const permissionModeLabel: Record<string, string> = {
   acceptEdits: "Auto-edit",
@@ -79,8 +81,9 @@ function hsl(h: number, s: number, l: number): string {
   return `hsl(${Math.round(h)}, ${Math.round(s)}%, ${Math.round(l)}%)`;
 }
 
+// @spec CARD-STATE-003, CARD-STATE-004, CARD-STATE-006, CARD-STATE-007, CARD-FADE-001, CARD-FADE-002
 function getCardColors(
-  state: SessionState,
+  state: string | null,
   lastUpdated: number | undefined,
   isDark: boolean,
 ): { backgroundColor: string; borderColor: string } {
@@ -112,9 +115,7 @@ function getCardColors(
       : LIGHT_IDLE_GREEN_BORDER;
 
     const elapsed =
-      lastUpdated !== undefined && !Number.isNaN(lastUpdated)
-        ? Date.now() - lastUpdated
-        : Infinity;
+      lastUpdated !== undefined ? Date.now() - lastUpdated : Infinity;
     const t = clamp(elapsed / 1200000, 0, 1);
     const intensity = 1 - t * t;
 
@@ -152,10 +153,11 @@ interface SessionTileProps {
   tick?: number;
 }
 
+// @spec CARD-ID-003, CARD-MODE-003, CARD-AGE-004, TRANSCRIPT-SHOW-001, TRANSCRIPT-SHOW-002, TRANSCRIPT-SHOW-003
 export default function SessionTile({ session, onNavigate }: SessionTileProps) {
   const preview = getTranscriptPreview(session.last_lines);
-  const { theme } = useTheme();
-  const isDark = theme === "dark";
+  const isDark = useCurrentTheme() === "dark";
+  const state = getStateLook(session.current_state);
   const cardColors = getCardColors(
     session.current_state,
     session.last_updated,
@@ -173,7 +175,7 @@ export default function SessionTile({ session, onNavigate }: SessionTileProps) {
       <div className="flex items-center gap-3 mb-3">
         <span
           data-testid="state-indicator"
-          className={`${stateColorMap[session.current_state]} ${stateBgMap[session.current_state]} w-2.5 h-2.5 rounded-full shrink-0`}
+          className={`${state.dot} w-2.5 h-2.5 rounded-full shrink-0`}
         />
         <span
           data-testid="session-id"
@@ -181,25 +183,25 @@ export default function SessionTile({ session, onNavigate }: SessionTileProps) {
         >
           {session.session_id.slice(0, 7)}
         </span>
-        <span className="ml-auto text-xs text-stone-400">
-          {stateLabel[session.current_state]}
-        </span>
+        <span className="ml-auto text-xs text-stone-400">{state.label}</span>
       </div>
       <div
         className="font-mono text-sm text-stone-800 truncate mb-2 dark:text-stone-200"
-        title={session.cwd}
+        title={session.cwd ?? undefined}
       >
-        {shortenCwd(session.cwd)}
+        {session.cwd ? shortenCwd(session.cwd) : "Unknown folder"}
       </div>
-      <div>
-        <span
-          data-testid="permission-mode"
-          className={`inline-block text-xs px-2 py-0.5 rounded-full font-medium ${permissionModeStyle[session.permission_mode] ?? permissionModeStyle.default}`}
-        >
-          {permissionModeLabel[session.permission_mode] ??
-            session.permission_mode}
-        </span>
-      </div>
+      {session.permission_mode && (
+        <div>
+          <span
+            data-testid="permission-mode"
+            className={`inline-block text-xs px-2 py-0.5 rounded-full font-medium ${permissionModeStyle[session.permission_mode] ?? permissionModeStyle.default}`}
+          >
+            {permissionModeLabel[session.permission_mode] ??
+              session.permission_mode}
+          </span>
+        </div>
+      )}
       {session.tmux_pane && onNavigate && (
         <button
           data-testid="navigate-button"
@@ -215,7 +217,7 @@ export default function SessionTile({ session, onNavigate }: SessionTileProps) {
           className="mt-3 bg-gray-900 dark:bg-black rounded-lg p-3 max-h-24 overflow-y-auto font-mono text-xs text-green-400 dark:text-green-300 border border-gray-700 dark:border-gray-600 whitespace-pre-wrap"
         >
           <span className="text-gray-500">
-            {preview.role === "user" ? "$ " : "> "}
+            {preview.role === "user" ? "You: " : "Agent: "}
           </span>
           <span
             className={

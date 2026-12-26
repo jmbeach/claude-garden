@@ -6,12 +6,17 @@ const statePriority: Record<SessionState, number> = {
   active: 1,
   idle: 2,
 };
+const UNRECOGNIZED = 3;
 
+function priority(session: Session): number {
+  return statePriority[session.current_state as SessionState] ?? UNRECOGNIZED;
+}
+
+// @spec GRID-ORDER-001, GRID-ORDER-002, GRID-ORDER-003, GRID-ORDER-004, GRID-ORDER-005
 export function sortSessions<T extends Session>(sessions: T[]): T[] {
-  return [...sessions].sort((a, b) => {
-    const priorityDiff =
-      statePriority[a.current_state] - statePriority[b.current_state];
-    if (priorityDiff !== 0) return priorityDiff;
-    return b.last_updated - a.last_updated;
-  });
+  return [...sessions].sort(
+    (a, b) =>
+      priority(a) - priority(b) ||
+      (b.last_updated ?? 0) - (a.last_updated ?? 0),
+  );
 }

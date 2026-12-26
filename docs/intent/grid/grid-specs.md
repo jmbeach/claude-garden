@@ -7,9 +7,9 @@ Design: [grid-design.md](grid-design.md)
 - [x] **GRID-ORDER-001**: The grid shall place sessions that are waiting for the user or for a permission before active sessions, and active sessions before idle ones.
 - [x] **GRID-ORDER-002**: The grid shall give sessions waiting for the user and sessions waiting for a permission the same priority.
 - [x] **GRID-ORDER-003**: Where sessions have the same priority, the grid shall place the most recently updated first.
-- [ ] **GRID-ORDER-004**: If a session has no state, or a state the dashboard does not recognize, then the grid shall place it after all idle sessions.
-- [ ] **GRID-ORDER-005**: If a session has no last-updated time, then the grid shall place it after the sessions of the same priority that have one.
-- [ ] **GRID-ORDER-006**: When a session's state or last-updated time changes, the grid shall move its card to its new place without a page refresh.
+- [x] **GRID-ORDER-004**: If a session has no state, or a state the dashboard does not recognize, then the grid shall place it after all idle sessions.
+- [x] **GRID-ORDER-005**: If a session has no last-updated time, then the grid shall place it after the sessions of the same priority that have one.
+- [x] **GRID-ORDER-006**: When a session's state or last-updated time changes, the grid shall move its card to its new place without a page refresh.
 
 ## Layout
 

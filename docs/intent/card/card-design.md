@@ -75,7 +75,8 @@ botsignal accepts the request even if focusing the pane then fails, so an accept
 
 ## Relies on
 
-- Session values arrive as botsignal sent them, with missing ones left absent (`connection` § Keeping the session list, CONN-DATA-001 to CONN-DATA-004). Unpinned.
+- Session values arrive as botsignal sent them, with missing ones left absent (`connection` § Keeping the session list, CONN-DATA-001 to CONN-DATA-004). Pinned by "shows a session that arrives with nothing but its ID" in `src/__tests__/LiveSessions.test.tsx`.
+- Every card reads the page's one current theme (`theme` § One theme for the whole page, THEME-PAGE-001). Pinned by "changes every card's theme after cards have come and gone" in `src/__tests__/LiveSessions.test.tsx`.
 - A failed navigate request is reported to the caller (`connection` § Requests to botsignal, CONN-REQ-002 and CONN-REQ-003). Unpinned.
 - Ages and fades stay current because the grid refreshes all cards (`grid` § Keeping ages current, GRID-REFRESH-001). Unpinned.
 - botsignal accepts a navigate request even when focusing the pane fails ([botsignal](https://github.com/jmbeach/botsignal) `session-registry` § Navigation, REG-029). Unpinned.

@@ -1,7 +1,12 @@
-import { useState, useEffect, useCallback, useRef } from "react";
-import { flushSync } from "react-dom";
+import {
+  createContext,
+  useCallback,
+  useContext,
+  useEffect,
+  useState,
+} from "react";
 
-type Theme = "light" | "dark";
+export type Theme = "light" | "dark";
 const STORAGE_KEY = "claude-garden-theme";
 
 function getInitialTheme(): Theme {
@@ -11,66 +16,35 @@ function getInitialTheme(): Theme {
   return "light";
 }
 
+const ThemeContext = createContext<Theme>("light");
+export const ThemeProvider = ThemeContext.Provider;
+
+/** The page's current theme, for any component inside the page. */
+export function useCurrentTheme(): Theme {
+  return useContext(ThemeContext);
+}
+
+/**
+ * Holds the page's theme. Call it once, at the top of the page; everything else
+ * reads the theme with `useCurrentTheme`.
+ */
+// @spec THEME-PICK-001, THEME-PICK-002, THEME-PICK-003, THEME-TOGGLE-001, THEME-TOGGLE-002, THEME-PAGE-001
 export function useTheme() {
   const [theme, setTheme] = useState<Theme>(getInitialTheme);
-  const isSyncingClass = useRef(false);
 
-  // Sync .dark class on document element
   useEffect(() => {
-    isSyncingClass.current = true;
-    if (theme === "dark") {
-      document.documentElement.classList.add("dark");
-    } else {
-      document.documentElement.classList.remove("dark");
-    }
-    isSyncingClass.current = false;
+    document.documentElement.classList.toggle("dark", theme === "dark");
   }, [theme]);
 
-  // Listen for system preference changes when no explicit choice stored
   useEffect(() => {
     const mq = window.matchMedia("(prefers-color-scheme: dark)");
     const handler = (e: { matches: boolean }) => {
       if (!localStorage.getItem(STORAGE_KEY)) {
-        const newTheme = e.matches ? "dark" : "light";
-        setTheme(newTheme);
+        setTheme(e.matches ? "dark" : "light");
       }
     };
     mq.addEventListener("change", handler);
     return () => mq.removeEventListener("change", handler);
-  }, []);
-
-  // Intercept external .dark class changes synchronously.
-  // MutationObserver delivers callbacks as microtasks (async), which is too late
-  // for synchronous DOM assertions in tests. Instead, we intercept classList
-  // add/remove to detect .dark changes and flush React updates immediately.
-  useEffect(() => {
-    const el = document.documentElement;
-    const origAdd = el.classList.add.bind(el.classList);
-    const origRemove = el.classList.remove.bind(el.classList);
-    let syncing = false;
-
-    el.classList.add = (...tokens: string[]) => {
-      origAdd(...tokens);
-      if (!syncing && !isSyncingClass.current && tokens.includes("dark")) {
-        syncing = true;
-        flushSync(() => setTheme("dark"));
-        syncing = false;
-      }
-    };
-
-    el.classList.remove = (...tokens: string[]) => {
-      origRemove(...tokens);
-      if (!syncing && !isSyncingClass.current && tokens.includes("dark")) {
-        syncing = true;
-        flushSync(() => setTheme("light"));
-        syncing = false;
-      }
-    };
-
-    return () => {
-      el.classList.add = origAdd;
-      el.classList.remove = origRemove;
-    };
   }, []);
 
   const toggleTheme = useCallback(() => {

@@ -1,84 +1,70 @@
-import type { TranscriptLine } from "../types";
-
 interface TranscriptPreview {
   role: "user" | "assistant";
   text: string;
 }
 
-const SYSTEM_XML_TAGS = [
-  "local-command-caveat",
-  "local-command-stdout",
-  "command-name",
-  "command-message",
-  "command-args",
-];
+type Fields = Record<string, unknown>;
 
-function isSystemContent(content: string): boolean {
-  return SYSTEM_XML_TAGS.some((tag) =>
-    content.trimStart().startsWith(`<${tag}>`),
+// Text that Claude Code adds to a transcript as if it were a message.
+const ADDED_TEXT =
+  /^\s*(?:<(?:local-command-[a-z]+|command-(?:name|message|args)|bash-(?:input|stdout|stderr)|system-reminder|task-notification)[\s>]|\[Request interrupted by user)/;
+
+function isFields(value: unknown): value is Fields {
+  return typeof value === "object" && value !== null;
+}
+
+function isWords(text: unknown): text is string {
+  return (
+    typeof text === "string" && text.trim() !== "" && !ADDED_TEXT.test(text)
   );
 }
 
-function extractTextFromBlocks(line: TranscriptLine): string | null {
-  const content = line.message?.content;
-  if (!content) return null;
-
-  // Handle string content (raw transcript format from daemon)
-  if (typeof content === "string") {
-    if (isSystemContent(content)) return null;
-    return content;
-  }
-
-  // Handle array of content blocks (structured format)
-  for (const block of content) {
-    if (block.type === "text" && typeof block.text === "string") {
-      return block.text;
-    }
-    if (block.type === "tool_result" && typeof block.content === "string") {
-      return block.content;
-    }
-    if (
-      block.type === "tool_use" &&
-      block.input?.command &&
-      typeof block.input.command === "string"
-    ) {
-      return `$ ${block.input.command}`;
-    }
-  }
-
-  return null;
+function messageBlocks(entry: Fields): Fields[] {
+  const content = isFields(entry.message) ? entry.message.content : undefined;
+  if (typeof content === "string") return [{ type: "text", text: content }];
+  return Array.isArray(content) ? content.filter(isFields) : [];
 }
 
+function findWords(blocks: Fields[]): string | undefined {
+  return blocks
+    .filter((block) => block.type === "text")
+    .map((block) => block.text)
+    .find(isWords);
+}
+
+function describeToolCall(block: Fields): string | undefined {
+  if (block.type !== "tool_use") return undefined;
+  const command = isFields(block.input) ? block.input.command : undefined;
+  if (typeof command === "string" && command) return `$ ${command}`;
+  return typeof block.name === "string" && block.name ? block.name : undefined;
+}
+
+/** Chooses the preview from a session's latest transcript entries, oldest first. */
+// @spec TRANSCRIPT-PICK-001, TRANSCRIPT-PICK-002, TRANSCRIPT-PICK-003, TRANSCRIPT-PICK-004, TRANSCRIPT-PICK-005, TRANSCRIPT-PICK-006, TRANSCRIPT-PICK-007, TRANSCRIPT-PICK-008
 export function getTranscriptPreview(
-  lastLines: TranscriptLine[] | undefined,
+  entries: unknown[] | null | undefined,
 ): TranscriptPreview | null {
-  if (!lastLines || lastLines.length === 0) return null;
+  let toolCall: string | undefined;
+  let lastPrompt: string | undefined;
 
-  let lastPromptFallback: TranscriptPreview | null = null;
+  for (const entry of [...(entries ?? [])].reverse()) {
+    if (!isFields(entry)) continue;
 
-  for (let i = lastLines.length - 1; i >= 0; i--) {
-    const line = lastLines[i];
-
-    // Capture last-prompt as fallback
-    if (
-      line.type === "last-prompt" &&
-      typeof line.lastPrompt === "string" &&
-      !lastPromptFallback
-    ) {
-      lastPromptFallback = { role: "user", text: line.lastPrompt };
+    if (entry.type === "last-prompt" && isWords(entry.lastPrompt)) {
+      lastPrompt ??= entry.lastPrompt;
       continue;
     }
+    if (entry.type !== "user" && entry.type !== "assistant") continue;
+    if (entry.isMeta || entry.isCompactSummary) continue;
 
-    if (line.type !== "user" && line.type !== "assistant") continue;
+    const blocks = messageBlocks(entry);
+    const words = findWords(blocks);
+    if (words) return { role: entry.type, text: words };
 
-    // Skip meta/system lines
-    if (line.isMeta) continue;
-
-    const text = extractTextFromBlocks(line);
-    if (text) {
-      return { role: line.type as "user" | "assistant", text };
-    }
+    toolCall ??= blocks.map(describeToolCall).filter(Boolean).at(-1);
   }
 
-  return lastPromptFallback;
+  if (toolCall) return { role: "assistant", text: toolCall };
+  if (lastPrompt) return { role: "user", text: lastPrompt };
+  return null;
 }

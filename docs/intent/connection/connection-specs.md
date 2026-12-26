@@ -34,9 +34,9 @@ Design: [connection-design.md](connection-design.md)
 
 - [x] **CONN-LIST-001**: When a `snapshot` event arrives, the dashboard shall replace the whole session list with the sessions in it.
 - [x] **CONN-LIST-002**: When a `session_added` event arrives for a session ID not in the list, the dashboard shall add that session.
-- [ ] **CONN-LIST-003**: When a `session_added` event arrives for a session ID already in the list, the dashboard shall replace that session.
-- [ ] **CONN-LIST-004**: When a `session_updated` event arrives for a session ID already in the list, the dashboard shall replace that session.
-- [ ] **CONN-LIST-005**: When a `session_updated` event arrives for a session ID not in the list, the dashboard shall add that session.
+- [x] **CONN-LIST-003**: When a `session_added` event arrives for a session ID already in the list, the dashboard shall replace that session.
+- [x] **CONN-LIST-004**: When a `session_updated` event arrives for a session ID already in the list, the dashboard shall replace that session.
+- [x] **CONN-LIST-005**: When a `session_updated` event arrives for a session ID not in the list, the dashboard shall add that session.
 - [x] **CONN-LIST-006**: When a `state_changed` event arrives for a session ID in the list, the dashboard shall change only that session's state and last-updated time.
 - [ ] **CONN-LIST-007**: If a `state_changed` event arrives for a session ID not in the list, then the dashboard shall leave the list unchanged.
 - [x] **CONN-LIST-008**: When a `session_removed` event arrives, the dashboard shall remove the session with that ID from the list.
@@ -47,9 +47,9 @@ Design: [connection-design.md](connection-design.md)
 ## Session data
 
 - [x] **CONN-DATA-001**: When a session in a `snapshot` event has a last-updated time, the dashboard shall use that time.
-- [ ] **CONN-DATA-002**: When a session in a `session_added` or `session_updated` event has a last-updated time, the dashboard shall use that time.
+- [x] **CONN-DATA-002**: When a session in a `session_added` or `session_updated` event has a last-updated time, the dashboard shall use that time.
 - [x] **CONN-DATA-003**: When a `state_changed` event arrives, the dashboard shall use its arrival time as the session's last-updated time.
-- [ ] **CONN-DATA-004**: If botsignal sends a session without a value for a field, or with a last-updated time that cannot be read, then the dashboard shall treat that value as absent rather than substitute one.
+- [x] **CONN-DATA-004**: If botsignal sends a session without a value for a field, or with a last-updated time that cannot be read, then the dashboard shall treat that value as absent rather than substitute one.
 
 ## Requests
 

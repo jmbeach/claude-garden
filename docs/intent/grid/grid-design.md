@@ -58,7 +58,7 @@ Cards show things that change with time alone, such as how long ago a session wa
 
 ## Relies on
 
-- Order uses each session's state and last-updated time as `connection` supplies them, including absent values (`connection` § Keeping the session list, CONN-DATA-001 to CONN-DATA-004). Unpinned.
+- Order uses each session's state and last-updated time as `connection` supplies them, including absent values (`connection` § Keeping the session list, CONN-DATA-001 to CONN-DATA-004). Pinned by "moves a card as soon as its session changes" and "shows a session that arrives with nothing but its ID" in `src/__tests__/LiveSessions.test.tsx`.
 - The empty message depends on the connection status (`connection` § Connection lifecycle, CONN-STATUS-001 to CONN-STATUS-003). Unpinned.
 
 ## References
