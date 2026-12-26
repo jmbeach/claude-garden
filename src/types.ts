@@ -25,7 +25,7 @@ export type SessionPayload = Omit<Session, "last_updated"> & {
   last_updated?: string | null;
 };
 
-export type ConnectionStatus = "connected" | "disconnected" | "reconnecting";
+export type ConnectionStatus = "connecting" | "connected" | "reconnecting";
 
 export interface SnapshotEvent {
   event: "snapshot";
