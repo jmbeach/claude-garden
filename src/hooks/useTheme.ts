@@ -9,6 +9,7 @@ import {
 export type Theme = "light" | "dark";
 const STORAGE_KEY = "claude-garden-theme";
 
+// index.html repeats this rule so that it can run before the first paint.
 function getInitialTheme(): Theme {
   const stored = localStorage.getItem(STORAGE_KEY);
   if (stored === "dark" || stored === "light") return stored;
@@ -28,7 +29,7 @@ export function useCurrentTheme(): Theme {
  * Holds the page's theme. Call it once, at the top of the page; everything else
  * reads the theme with `useCurrentTheme`.
  */
-// @spec THEME-PICK-001, THEME-PICK-002, THEME-PICK-003, THEME-TOGGLE-001, THEME-TOGGLE-002, THEME-PAGE-001
+// @spec THEME-PICK-001, THEME-PICK-002, THEME-PICK-003, THEME-PICK-004, THEME-TOGGLE-001, THEME-TOGGLE-002, THEME-PAGE-001
 export function useTheme() {
   const [theme, setTheme] = useState<Theme>(getInitialTheme);
 

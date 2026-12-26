@@ -1,5 +1,6 @@
-import { render, screen, fireEvent } from "@testing-library/react";
+import { act, render, screen, fireEvent } from "@testing-library/react";
 import SessionTile from "../SessionTile";
+import { ThemeProvider, type Theme } from "../../hooks/useTheme";
 import type { Session } from "../../types";
 
 const makeSession = (overrides: Partial<Session> = {}): Session => ({
@@ -146,7 +147,7 @@ describe("SessionTile", () => {
 
   // cg-xc3p: Clicking navigate button calls navigateToSession
   it("calls onNavigate with session_id when navigate button is clicked", () => {
-    const onNavigate = vi.fn();
+    const onNavigate = vi.fn().mockResolvedValue({ ok: true });
 
     render(
       <SessionTile
@@ -490,5 +491,120 @@ describe("SessionTile preview display", () => {
     const preview = renderPreview("assistant", "one\ntwo");
     expect(preview.textContent).toBe("Agent: one\ntwo");
     expect(preview).toHaveClass("whitespace-pre-wrap", "overflow-y-auto");
+  });
+});
+
+describe("SessionTile folder", () => {
+  // @spec CARD-ID-002
+  it("shows the last three parts of the path, and all of it on hover", () => {
+    const cwd = "/Users/dev/code/garden/violet/app";
+    render(<SessionTile session={makeSession({ cwd })} />);
+    const folder = screen.getByText("garden/violet/app");
+    expect(folder).toHaveAttribute("title", cwd);
+  });
+});
+
+describe("SessionTile state colors in each theme", () => {
+  const now = Date.now();
+  const colors = (current_state: string | null, theme: Theme) => {
+    const { container, unmount } = render(
+      <ThemeProvider value={theme}>
+        <SessionTile
+          session={makeSession({ current_state, last_updated: now })}
+        />
+      </ThemeProvider>,
+    );
+    const { backgroundColor, borderColor } = (
+      container.firstChild as HTMLElement
+    ).style;
+    unmount();
+    return { background: backgroundColor, border: borderColor };
+  };
+  const channels = (rgb: string) => rgb.match(/\d+/g)!.slice(0, 3).map(Number);
+  /** How far a color is from gray, from 0 to 255. */
+  const strength = (rgb: string) =>
+    Math.max(...channels(rgb)) - Math.min(...channels(rgb));
+  const brightness = (rgb: string) =>
+    channels(rgb).reduce((sum, channel) => sum + channel, 0);
+
+  const waiting = ["waiting_for_user", "waiting_for_permission"];
+  const others = ["active", "idle", "compacting", null];
+
+  // @spec CARD-STATE-005
+  it.each(["light", "dark"] as const)(
+    "colors waiting more strongly than any other state in the %s theme",
+    (theme) => {
+      for (const w of waiting) {
+        for (const other of others) {
+          for (const part of ["background", "border"] as const) {
+            // Half as strong again, so the difference is easy to see.
+            expect(strength(colors(w, theme)[part])).toBeGreaterThan(
+              1.5 * strength(colors(other, theme)[part]),
+            );
+          }
+        }
+      }
+    },
+  );
+
+  // @spec CARD-STATE-008
+  it.each([...waiting, ...others])(
+    "uses a dark version of the %s color in the dark theme",
+    (state) => {
+      const light = colors(state, "light");
+      const dark = colors(state, "dark");
+      expect(brightness(dark.background)).toBeLessThan(
+        brightness(light.background) / 2,
+      );
+      expect(brightness(dark.border)).toBeLessThan(brightness(light.border));
+    },
+  );
+});
+
+describe("SessionTile navigate result", () => {
+  beforeEach(() => {
+    vi.useFakeTimers();
+  });
+
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
+  const button = () => screen.getByTestId("navigate-button");
+  const click = () => act(async () => void fireEvent.click(button()));
+  const renderWith = (ok: boolean) => {
+    const onNavigate = vi.fn().mockResolvedValue({ ok });
+    render(
+      <SessionTile
+        session={makeSession({ tmux_pane: "%5" })}
+        onNavigate={onNavigate}
+      />,
+    );
+    return onNavigate;
+  };
+
+  // @spec CARD-NAV-004
+  it("says so on the button for a few seconds, then allows another try", async () => {
+    const onNavigate = renderWith(false);
+    await click();
+    expect(button()).toHaveTextContent("Couldn't navigate");
+    expect(button()).toBeDisabled();
+
+    act(() => void vi.advanceTimersByTime(2000));
+    expect(button()).toHaveTextContent("Couldn't navigate");
+
+    act(() => void vi.advanceTimersByTime(3000));
+    expect(button()).toHaveTextContent(/^Navigate$/);
+    await click();
+    expect(onNavigate).toHaveBeenCalledTimes(2);
+    expect(button()).toHaveTextContent("Couldn't navigate");
+  });
+
+  // @spec CARD-NAV-004
+  it("reports nothing when the request succeeds", async () => {
+    renderWith(true);
+    await click();
+    expect(button()).toHaveTextContent(/^Navigate$/);
+    expect(button()).toBeEnabled();
   });
 });

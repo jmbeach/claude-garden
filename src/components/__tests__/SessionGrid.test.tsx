@@ -36,49 +36,59 @@ const makeSession = (
 describe("SessionGrid", () => {
   it("renders a tile for each session", () => {
     const sessions = [makeSession("s1"), makeSession("s2"), makeSession("s3")];
-    render(<SessionGrid sessions={sessions} />);
+    render(<SessionGrid connected sessions={sessions} />);
     expect(screen.getAllByTestId("session-tile")).toHaveLength(3);
   });
 
   it("stretches each tile and its card to the row height", () => {
-    render(<SessionGrid sessions={[makeSession("s1")]} />);
+    render(<SessionGrid connected sessions={[makeSession("s1")]} />);
     const tile = screen.getByTestId("session-tile");
     expect(tile).toHaveClass("h-full");
     expect(tile.firstElementChild).toHaveClass("h-full");
   });
 
   it("displays an empty state message when there are no sessions", () => {
-    render(<SessionGrid sessions={[]} />);
+    render(<SessionGrid connected sessions={[]} />);
     expect(screen.getByText(/no active sessions/i)).toBeInTheDocument();
   });
 
   it("renders session details within each tile", () => {
     const sessions = [makeSession("sess-abc")];
-    render(<SessionGrid sessions={sessions} />);
+    render(<SessionGrid connected sessions={sessions} />);
     expect(screen.getByText(/sess-abc/)).toBeInTheDocument();
   });
 
   it("updates when a session is added", () => {
-    const { rerender } = render(<SessionGrid sessions={[makeSession("s1")]} />);
+    const { rerender } = render(
+      <SessionGrid connected sessions={[makeSession("s1")]} />,
+    );
     expect(screen.getAllByTestId("session-tile")).toHaveLength(1);
 
-    rerender(<SessionGrid sessions={[makeSession("s1"), makeSession("s2")]} />);
+    rerender(
+      <SessionGrid
+        connected
+        sessions={[makeSession("s1"), makeSession("s2")]}
+      />,
+    );
     expect(screen.getAllByTestId("session-tile")).toHaveLength(2);
   });
 
   it("updates when a session is removed", () => {
     const { rerender } = render(
-      <SessionGrid sessions={[makeSession("s1"), makeSession("s2")]} />,
+      <SessionGrid
+        connected
+        sessions={[makeSession("s1"), makeSession("s2")]}
+      />,
     );
     expect(screen.getAllByTestId("session-tile")).toHaveLength(2);
 
-    rerender(<SessionGrid sessions={[makeSession("s1")]} />);
+    rerender(<SessionGrid connected sessions={[makeSession("s1")]} />);
     expect(screen.getAllByTestId("session-tile")).toHaveLength(1);
   });
 
   it("renders in a grid layout", () => {
     const sessions = [makeSession("s1"), makeSession("s2")];
-    render(<SessionGrid sessions={sessions} />);
+    render(<SessionGrid connected sessions={sessions} />);
     const grid = screen.getByTestId("session-grid");
     expect(grid).toBeInTheDocument();
   });
@@ -100,7 +110,7 @@ describe("cg-0xzn: SessionGrid renders sessions in sorted order", () => {
       { ...makeSession("active-1", "active"), last_updated: now - 2000 },
     ];
 
-    render(<SessionGrid sessions={sessions} />);
+    render(<SessionGrid connected sessions={sessions} />);
 
     const tiles = screen.getAllByTestId("session-tile");
     const renderedIds = tiles.map((tile) => tile.textContent ?? "");
@@ -138,7 +148,7 @@ describe("cg-hptx: SessionGrid has shared 30s setInterval tick", () => {
       { ...makeSession("s3", "waiting_for_user"), last_updated: now - 3000 },
     ];
 
-    render(<SessionGrid sessions={sessions} />);
+    render(<SessionGrid connected sessions={sessions} />);
 
     // Verify exactly 1 shared interval is active (not 3 for 3 cards)
     expect(vi.getTimerCount()).toBe(1);
@@ -150,5 +160,54 @@ describe("cg-hptx: SessionGrid has shared 30s setInterval tick", () => {
 
     // Component should still render all tiles after the tick
     expect(screen.getAllByTestId("session-tile")).toHaveLength(3);
+  });
+
+  // Also pins the card's reliance on the grid to keep ages current.
+  // @spec GRID-REFRESH-001, CARD-AGE-002
+  it("brings every card's age up to date together, on one timer", () => {
+    const now = Date.now();
+    const sessions = ["s1", "s2", "s3"].map((id) => ({
+      ...makeSession(id),
+      last_updated: now - 45_000,
+    }));
+    render(<SessionGrid connected sessions={sessions} />);
+    const ages = () =>
+      screen.getAllByTestId("session-timestamp").map((e) => e.textContent);
+    const before = ages();
+    expect(new Set(before)).toEqual(new Set(["just now"]));
+
+    act(() => void vi.advanceTimersByTime(29_999));
+    expect(ages()).toEqual(before);
+
+    act(() => void vi.advanceTimersByTime(1));
+    expect(new Set(ages()).size).toBe(1);
+    expect(ages()[0]).not.toBe("just now");
+    expect(vi.getTimerCount()).toBe(1);
+  });
+});
+
+describe("SessionGrid layout and empty list", () => {
+  // @spec GRID-LAYOUT-002
+  it("goes from one to two to three columns as the window widens", () => {
+    render(<SessionGrid connected sessions={[makeSession("s1")]} />);
+    expect(screen.getByTestId("session-grid")).toHaveClass(
+      "grid",
+      "grid-cols-1",
+      "sm:grid-cols-2",
+      "lg:grid-cols-3",
+    );
+  });
+
+  // @spec GRID-EMPTY-002
+  it("says it is waiting for botsignal while not connected", () => {
+    render(<SessionGrid connected={false} sessions={[]} />);
+    expect(screen.getByText(/waiting for botsignal/i)).toBeInTheDocument();
+    expect(screen.queryByText(/no active sessions/i)).not.toBeInTheDocument();
+  });
+
+  it("keeps showing the last known sessions while not connected", () => {
+    render(<SessionGrid connected={false} sessions={[makeSession("s1")]} />);
+    expect(screen.getAllByTestId("session-tile")).toHaveLength(1);
+    expect(screen.queryByText(/waiting for botsignal/i)).toBeNull();
   });
 });

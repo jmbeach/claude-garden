@@ -14,14 +14,14 @@ Design: [grid-design.md](grid-design.md)
 ## Layout
 
 - [x] **GRID-LAYOUT-001**: The grid shall show one card for each session in the session list.
-- [ ] **GRID-LAYOUT-002**: The grid shall lay cards out in one, two, or three columns, with more columns in wider windows.
+- [x] **GRID-LAYOUT-002**: The grid shall lay cards out in one, two, or three columns, with more columns in wider windows.
 - [x] **GRID-LAYOUT-003**: The grid shall give all cards in a row the height of the tallest card in that row.
 
 ## Empty list
 
 - [x] **GRID-EMPTY-001**: While connected to botsignal with an empty session list, the grid shall say that there are no active sessions.
-- [ ] **GRID-EMPTY-002**: While not connected to botsignal with an empty session list, the grid shall say that it is waiting for botsignal.
+- [x] **GRID-EMPTY-002**: While not connected to botsignal with an empty session list, the grid shall say that it is waiting for botsignal.
 
 ## Refresh
 
-- [ ] **GRID-REFRESH-001**: While sessions are shown, the grid shall refresh all cards together every thirty seconds, using a single timer.
+- [x] **GRID-REFRESH-001**: While sessions are shown, the grid shall refresh all cards together every thirty seconds, using a single timer.

@@ -120,4 +120,17 @@ describe("cg-xv6n: useTheme hook", () => {
     expect(result.current.theme).toBe("dark");
     expect(document.documentElement.classList.contains("dark")).toBe(true);
   });
+
+  // @spec THEME-PICK-004
+  it("keeps the user's choice when the system preference changes", () => {
+    const { result } = renderHook(() => useTheme());
+    act(() => result.current.toggleTheme());
+    act(() => result.current.toggleTheme());
+    expect(result.current.theme).toBe("light");
+
+    act(() => matchMediaListener!({ matches: true }));
+
+    expect(result.current.theme).toBe("light");
+    expect(document.documentElement.classList.contains("dark")).toBe(false);
+  });
 });

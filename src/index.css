@@ -2,6 +2,7 @@
 
 @custom-variant dark (&:where(.dark, .dark *));
 
+/* @spec THEME-BACKDROP-002, THEME-BACKDROP-003 */
 .dark body {
   background-color: #1e293b;
   background-image: none;
@@ -16,7 +17,7 @@
   background-size: 400px 400px;
   filter: invert(1) hue-rotate(120deg) brightness(0.7) opacity(0.4);
   pointer-events: none;
-  z-index: 0;
+  z-index: -1;
 }
 
 body {
