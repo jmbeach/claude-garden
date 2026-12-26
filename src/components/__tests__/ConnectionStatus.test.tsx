@@ -13,20 +13,15 @@ describe('ConnectionStatus', () => {
     expect(banner).toHaveClass('connected');
   });
 
-  it('shows a disconnected indicator when status is disconnected', () => {
-    render(<ConnectionStatus status="disconnected" />);
-    expect(screen.getByText(/disconnected/i)).toBeInTheDocument();
+  // @spec CONN-STATUS-001
+  it('shows a connecting indicator when connecting', () => {
+    render(<ConnectionStatus status="connecting" />);
+    expect(screen.getByText(/^connecting/i)).toBeInTheDocument();
   });
 
-  it('applies a disconnected style when disconnected', () => {
-    render(<ConnectionStatus status="disconnected" />);
-    const banner = screen.getByTestId('connection-status');
-    expect(banner).toHaveClass('disconnected');
-  });
-
-  it('shows reconnection info when disconnected', () => {
-    render(<ConnectionStatus status="disconnected" />);
-    expect(screen.getByText(/reconnect/i)).toBeInTheDocument();
+  it('applies a connecting style when connecting', () => {
+    render(<ConnectionStatus status="connecting" />);
+    expect(screen.getByTestId('connection-status')).toHaveClass('connecting');
   });
 
   it('shows a reconnecting indicator when reconnecting', () => {

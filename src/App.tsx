@@ -9,7 +9,17 @@ import "./App.css";
 
 function App() {
   const [token, setToken] = useState("");
-  const { sessions, status } = useBotsignal({ token });
+  const [keyRejected, setKeyRejected] = useState(false);
+  // @spec CONN-KEY-004, CONN-KEY-005
+  const forgetKey = (rejected: boolean) => {
+    localStorage.removeItem("claude-garden-token");
+    setToken("");
+    setKeyRejected(rejected);
+  };
+  const { sessions, status } = useBotsignal({
+    token,
+    onKeyRejected: () => forgetKey(true),
+  });
   const { theme, toggleTheme } = useTheme();
 
   const host = "127.0.0.1";
@@ -272,7 +282,7 @@ function App() {
                   Monitor your Claude Code sessions in real time
                 </p>
               </div>
-              <TokenInput onConnect={setToken} />
+              <TokenInput onConnect={setToken} rejected={keyRejected} />
             </div>
           </div>
         </div>
@@ -328,10 +338,7 @@ function App() {
                 )}
               </button>
               <button
-                onClick={() => {
-                  localStorage.removeItem("claude-garden-token");
-                  setToken("");
-                }}
+                onClick={() => forgetKey(false)}
                 className="text-xs text-stone-400 hover:text-stone-700 transition-colors cursor-pointer dark:hover:text-stone-200"
               >
                 Disconnect

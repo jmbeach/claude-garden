@@ -4,25 +4,25 @@ const STORAGE_KEY = "claude-garden-token";
 
 interface TokenInputProps {
   onConnect: (token: string) => void;
+  /** Whether botsignal rejected the last token. */
+  rejected?: boolean;
 }
 
-export function TokenInput({ onConnect }: TokenInputProps) {
+// @spec CONN-KEY-001, CONN-KEY-002, CONN-KEY-003, CONN-KEY-005
+export function TokenInput({ onConnect, rejected }: TokenInputProps) {
   const [token, setToken] = useState("");
-  const [storedToken, setStoredToken] = useState<string | null>(null);
+  const [storedToken, setStoredToken] = useState(() =>
+    localStorage.getItem(STORAGE_KEY),
+  );
 
   useEffect(() => {
-    const saved = localStorage.getItem(STORAGE_KEY);
-    if (saved) {
-      setStoredToken(saved);
-      onConnect(saved);
-    }
-  }, [onConnect]);
+    if (storedToken) onConnect(storedToken);
+  }, [storedToken, onConnect]);
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     localStorage.setItem(STORAGE_KEY, token);
     setStoredToken(token);
-    onConnect(token);
   };
 
   const handleClear = () => {
@@ -46,6 +46,11 @@ export function TokenInput({ onConnect }: TokenInputProps) {
 
   return (
     <form onSubmit={handleSubmit} className="space-y-4">
+      {rejected && (
+        <p role="alert" className="text-sm text-red-700 dark:text-red-300">
+          Your API key was rejected. Enter the key botsignal is using.
+        </p>
+      )}
       <div>
         <label
           htmlFor="token-input"

@@ -48,10 +48,14 @@ function lastWs(): MockWebSocket {
   return MockWebSocket.instances[MockWebSocket.instances.length - 1];
 }
 
-// Replace global WebSocket
+const fetchMock = vi.fn<typeof fetch>();
+
+// Replace global WebSocket and fetch. By default the status endpoint never answers.
 beforeEach(() => {
   MockWebSocket.instances = [];
   vi.stubGlobal("WebSocket", MockWebSocket);
+  fetchMock.mockReset().mockReturnValue(new Promise(() => {}));
+  vi.stubGlobal("fetch", fetchMock);
   vi.useFakeTimers();
 });
 
@@ -96,10 +100,11 @@ describe("cg-mmm2: useBotsignal WebSocket connection lifecycle", () => {
     expect(result.current.status).toBe("connected");
   });
 
-  it('reports "disconnected" status before connection opens', () => {
+  // @spec CONN-STATUS-001
+  it('reports "connecting" status before connection opens', () => {
     const { result } = renderHook(() => useBotsignal({ token: "tok" }));
 
-    expect(result.current.status).toBe("disconnected");
+    expect(result.current.status).toBe("connecting");
   });
 
   it("closes the WebSocket on unmount", () => {
@@ -269,7 +274,8 @@ describe("cg-r5qb: useBotsignal auto-reconnect", () => {
     expect(MockWebSocket.instances.length).toBeGreaterThan(initialCount);
   });
 
-  it("does not reconnect on a clean close (code 1000)", () => {
+  // @spec CONN-SOCK-003
+  it("reconnects on a clean close (code 1000)", () => {
     renderHook(() => useBotsignal({ token: "tok" }));
 
     act(() => {
@@ -283,10 +289,10 @@ describe("cg-r5qb: useBotsignal auto-reconnect", () => {
     });
 
     act(() => {
-      vi.advanceTimersByTime(10000);
+      vi.advanceTimersByTime(1000);
     });
 
-    expect(MockWebSocket.instances.length).toBe(initialCount);
+    expect(MockWebSocket.instances.length).toBe(initialCount + 1);
   });
 
   it("uses exponential backoff for reconnect attempts", () => {
@@ -513,4 +519,244 @@ describe("useBotsignal full-session events", () => {
       ]);
     },
   );
+});
+
+describe("useBotsignal retry timing", () => {
+  const failAndWait = (ms: number) => {
+    act(() => lastWs().simulateClose());
+    act(() => void vi.advanceTimersByTime(ms));
+  };
+
+  // @spec CONN-SOCK-005
+  it("never waits more than thirty seconds", () => {
+    renderHook(() => useBotsignal({ token: "tok" }));
+    [1000, 2000, 4000, 8000, 16000].forEach(failAndWait);
+    expect(MockWebSocket.instances).toHaveLength(6);
+
+    for (const count of [6, 7]) {
+      failAndWait(29999);
+      expect(MockWebSocket.instances).toHaveLength(count);
+      act(() => void vi.advanceTimersByTime(1));
+      expect(MockWebSocket.instances).toHaveLength(count + 1);
+    }
+  });
+
+  // @spec CONN-SOCK-006
+  it("goes back to a one second wait after a connection opens", () => {
+    renderHook(() => useBotsignal({ token: "tok" }));
+    [1000, 2000, 4000].forEach(failAndWait);
+    act(() => lastWs().simulateOpen());
+    const count = MockWebSocket.instances.length;
+
+    failAndWait(1000);
+
+    expect(MockWebSocket.instances).toHaveLength(count + 1);
+  });
+});
+
+describe("useBotsignal ending a connection", () => {
+  const hook = () =>
+    renderHook(({ token }) => useBotsignal({ token }), {
+      initialProps: { token: "old" },
+    });
+  type Hook = ReturnType<typeof hook>;
+  const snapshot = (session_id: string) => ({
+    event: "snapshot",
+    data: { claudes: [makeSession({ session_id })] },
+  });
+  const endings: [string, (h: Hook) => void, number][] = [
+    ["removed", (h) => h.rerender({ token: "" }), 1],
+    ["changed", (h) => h.rerender({ token: "new" }), 2],
+    ["dropped by leaving the page", (h) => h.unmount(), 1],
+  ];
+
+  // @spec CONN-SOCK-008
+  it.each(endings)(
+    "ignores the old socket after the key is %s",
+    (_, end, sockets) => {
+      const h = hook();
+      const old = lastWs();
+      act(() => old.simulateOpen());
+      end(h);
+      const before = h.result.current;
+
+      act(() => {
+        old.simulateMessage(snapshot("ghost"));
+        old.simulateClose(1005);
+      });
+      act(() => void vi.advanceTimersByTime(60000));
+
+      expect(h.result.current).toEqual(before);
+      expect(MockWebSocket.instances).toHaveLength(sockets);
+      expect(fetchMock).not.toHaveBeenCalled();
+    },
+  );
+
+  // @spec CONN-SOCK-011
+  it.each(endings)(
+    "cancels a scheduled retry after the key is %s",
+    (_, end, sockets) => {
+      const h = hook();
+      act(() => lastWs().simulateOpen());
+      act(() => lastWs().simulateClose());
+      end(h);
+
+      act(() => void vi.advanceTimersByTime(60000));
+
+      expect(MockWebSocket.instances).toHaveLength(sockets);
+    },
+  );
+
+  // @spec CONN-LIST-011, CONN-STATUS-001
+  it.each(["", "new"])(
+    'empties the list and starts over when the key becomes "%s"',
+    (token) => {
+      const h = hook();
+      act(() => {
+        lastWs().simulateOpen();
+        lastWs().simulateMessage(snapshot("a"));
+      });
+
+      h.rerender({ token });
+
+      expect(h.result.current).toEqual({ sessions: [], status: "connecting" });
+    },
+  );
+});
+
+describe("useBotsignal checking the key", () => {
+  const start = () => {
+    const onKeyRejected = vi.fn();
+    const h = renderHook(
+      ({ token }) => useBotsignal({ token, onKeyRejected }),
+      { initialProps: { token: "tok" } },
+    );
+    return { ...h, onKeyRejected };
+  };
+  const close = () => act(async () => lastWs().simulateClose());
+  const wait = (ms: number) =>
+    act(async () => void (await vi.advanceTimersByTimeAsync(ms)));
+
+  // @spec CONN-SOCK-009
+  it("asks the status endpoint when a socket closes without opening", async () => {
+    start();
+    await close();
+
+    expect(fetchMock).toHaveBeenCalledExactlyOnceWith(
+      "http://127.0.0.1:3456/status",
+      expect.objectContaining({ headers: { Authorization: "Bearer tok" } }),
+    );
+  });
+
+  // @spec CONN-SOCK-009
+  it("does not ask when the socket had opened", async () => {
+    start();
+    act(() => lastWs().simulateOpen());
+    await close();
+
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
+
+  // @spec CONN-KEY-005, CONN-SOCK-003
+  it("reports a 401 and stops retrying", async () => {
+    fetchMock.mockResolvedValue(new Response(null, { status: 401 }));
+    const { onKeyRejected } = start();
+    await close();
+    await wait(60000);
+
+    expect(onKeyRejected).toHaveBeenCalledOnce();
+    expect(MockWebSocket.instances).toHaveLength(1);
+  });
+
+  // @spec CONN-SOCK-010
+  it.each<[string, () => Promise<Response>]>([
+    ["200", async () => new Response(null, { status: 200 })],
+    ["403", async () => new Response(null, { status: 403 })],
+    ["500", async () => new Response(null, { status: 500 })],
+    ["a network failure", () => Promise.reject(new TypeError("failed"))],
+    ["no answer", () => new Promise(() => {})],
+  ])("keeps the key and retries after %s", async (_, answer) => {
+    fetchMock.mockImplementation(answer);
+    const { result, onKeyRejected } = start();
+    await close();
+    expect(result.current.status).toBe("reconnecting");
+    await wait(1000);
+    await close();
+    await wait(2000);
+
+    expect(MockWebSocket.instances).toHaveLength(3);
+    expect(onKeyRejected).not.toHaveBeenCalled();
+  });
+
+  // @spec CONN-KEY-005
+  it("ignores an answer about a key that has since changed", async () => {
+    let answer!: (r: Response) => void;
+    fetchMock.mockReturnValue(new Promise((resolve) => (answer = resolve)));
+    const { rerender, onKeyRejected } = start();
+    await close();
+    rerender({ token: "new" });
+
+    await act(async () => answer(new Response(null, { status: 401 })));
+
+    expect(onKeyRejected).not.toHaveBeenCalled();
+  });
+});
+
+describe("useBotsignal keeping the list", () => {
+  const connected = () => {
+    const { result } = renderHook(() => useBotsignal({ token: "tok" }));
+    act(() => {
+      lastWs().simulateOpen();
+      lastWs().simulateMessage({
+        event: "snapshot",
+        data: { claudes: [makeSession()] },
+      });
+    });
+    return result;
+  };
+
+  // @spec CONN-LIST-007
+  it("ignores state_changed for an unknown session", () => {
+    const result = connected();
+    const before = result.current.sessions;
+
+    act(() =>
+      lastWs().simulateMessage({
+        event: "state_changed",
+        data: { session_id: "unknown", state: "idle" },
+      }),
+    );
+
+    expect(result.current.sessions).toEqual(before);
+  });
+
+  // @spec CONN-LIST-009
+  it.each(["not json", "", "null", "42", '{"event":"new_thing","data":{}}'])(
+    "ignores the message %j and stays connected",
+    (data) => {
+      const result = connected();
+      const before = result.current;
+
+      act(() => lastWs().onmessage?.(new MessageEvent("message", { data })));
+
+      expect(result.current).toEqual(before);
+      expect(lastWs().close).not.toHaveBeenCalled();
+    },
+  );
+
+  // @spec CONN-LIST-010
+  it("keeps the last known list until a new snapshot arrives", () => {
+    const result = connected();
+    const before = result.current.sessions;
+
+    act(() => lastWs().simulateClose());
+    expect(result.current).toEqual({
+      sessions: before,
+      status: "reconnecting",
+    });
+
+    act(() => void vi.advanceTimersByTime(1000));
+    act(() => lastWs().simulateClose());
+    expect(result.current.sessions).toEqual(before);
+  });
 });
