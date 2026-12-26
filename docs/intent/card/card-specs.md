@@ -5,7 +5,7 @@ Design: [card-design.md](card-design.md)
 ## Identity
 
 - [x] **CARD-ID-001**: The card shall show a shortened form of the session ID.
-- [ ] **CARD-ID-002**: The card shall show the last three parts of the session's folder path, and the full path on hover.
+- [x] **CARD-ID-002**: The card shall show the last three parts of the session's folder path, and the full path on hover.
 - [x] **CARD-ID-003**: If a session has no folder, then the card shall show "Unknown folder" in its place.
 
 ## State
@@ -14,10 +14,10 @@ Design: [card-design.md](card-design.md)
 - [x] **CARD-STATE-002**: The card shall show a dot that is amber for a session waiting for the user, orange for one waiting for a permission, blue for an active one, and green for an idle one.
 - [x] **CARD-STATE-003**: While a session is waiting for the user or for a permission, the card shall be orange.
 - [x] **CARD-STATE-004**: While a session is active, the card shall be blue.
-- [ ] **CARD-STATE-005**: The card shall color waiting sessions more strongly than sessions in any other state, in both light and dark themes.
+- [x] **CARD-STATE-005**: The card shall color waiting sessions more strongly than sessions in any other state, in both light and dark themes.
 - [x] **CARD-STATE-006**: If the dashboard does not recognize a session's state, then the card shall be neutral, with a gray dot and the state's name from botsignal as its label.
 - [x] **CARD-STATE-007**: If a session has no state, then the card shall be neutral, with a gray dot and the label "Unknown".
-- [ ] **CARD-STATE-008**: While the dark theme is in use, the card shall use dark versions of its state colors.
+- [x] **CARD-STATE-008**: While the dark theme is in use, the card shall use dark versions of its state colors.
 
 ## Idle fade
 
@@ -47,4 +47,4 @@ Design: [card-design.md](card-design.md)
 - [x] **CARD-NAV-001**: Where a session has a terminal pane, the card shall show a Navigate button.
 - [x] **CARD-NAV-002**: If a session has no terminal pane, then the card shall show no Navigate button.
 - [x] **CARD-NAV-003**: When the user clicks Navigate, the card shall ask `connection` to navigate to that session.
-- [ ] **CARD-NAV-004**: If a navigate request fails, then the card shall say so on the button for a few seconds, and then let the user try again.
+- [x] **CARD-NAV-004**: If a navigate request fails, then the card shall say so on the button for a few seconds, and then let the user try again.

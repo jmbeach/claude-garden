@@ -54,4 +54,15 @@ describe("navigateToSession", () => {
 
     expect(result.ok).toBe(false);
   });
+
+  // @spec CONN-REQ-003
+  it("reports a failure when botsignal does not answer", async () => {
+    (globalThis.fetch as ReturnType<typeof vi.fn>).mockRejectedValueOnce(
+      new TypeError("Failed to fetch"),
+    );
+
+    expect(await navigateToSession(BASE_URL, TOKEN, SESSION_ID)).toEqual({
+      ok: false,
+    });
+  });
 });

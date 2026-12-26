@@ -1,3 +1,4 @@
+import { useEffect, useState } from "react";
 import type { Session, SessionState } from "../types";
 import { getTranscriptPreview } from "../utils/getTranscriptPreview";
 import { useCurrentTheme } from "../hooks/useTheme";
@@ -48,12 +49,13 @@ const permissionModeStyle: Record<string, string> = {
   auto: "bg-emerald-100 text-emerald-700 dark:bg-emerald-900/40 dark:text-emerald-300",
 };
 
-// HSL color constants for card backgrounds/borders
+// HSL color constants for card backgrounds/borders. Waiting is the most
+// saturated in both themes, so that it stands out from every other state.
 // Light theme
 const LIGHT_ACTIVE = { h: 215, s: 70, l: 88 };
 const LIGHT_ACTIVE_BORDER = { h: 215, s: 60, l: 72 };
-const LIGHT_WAITING = { h: 30, s: 60, l: 95 };
-const LIGHT_WAITING_BORDER = { h: 30, s: 55, l: 82 };
+const LIGHT_WAITING = { h: 30, s: 95, l: 80 };
+const LIGHT_WAITING_BORDER = { h: 30, s: 90, l: 50 };
 const LIGHT_IDLE_GREEN = { h: 130, s: 70, l: 88 };
 const LIGHT_IDLE_GREEN_BORDER = { h: 130, s: 60, l: 72 };
 const LIGHT_DEFAULT = { h: 30, s: 3, l: 97 };
@@ -62,8 +64,8 @@ const LIGHT_DEFAULT_BORDER = { h: 30, s: 3, l: 85 };
 // Dark theme
 const DARK_ACTIVE = { h: 215, s: 50, l: 18 };
 const DARK_ACTIVE_BORDER = { h: 215, s: 45, l: 30 };
-const DARK_WAITING = { h: 30, s: 50, l: 18 };
-const DARK_WAITING_BORDER = { h: 30, s: 45, l: 30 };
+const DARK_WAITING = { h: 30, s: 75, l: 26 };
+const DARK_WAITING_BORDER = { h: 30, s: 85, l: 42 };
 const DARK_IDLE_GREEN = { h: 130, s: 40, l: 18 };
 const DARK_IDLE_GREEN_BORDER = { h: 130, s: 35, l: 30 };
 const DARK_DEFAULT = { h: 217, s: 29, l: 17 };
@@ -81,7 +83,7 @@ function hsl(h: number, s: number, l: number): string {
   return `hsl(${Math.round(h)}, ${Math.round(s)}%, ${Math.round(l)}%)`;
 }
 
-// @spec CARD-STATE-003, CARD-STATE-004, CARD-STATE-006, CARD-STATE-007, CARD-FADE-001, CARD-FADE-002
+// @spec CARD-STATE-003, CARD-STATE-004, CARD-STATE-005, CARD-STATE-008, CARD-STATE-006, CARD-STATE-007, CARD-FADE-001, CARD-FADE-002
 function getCardColors(
   state: string | null,
   lastUpdated: number | undefined,
@@ -139,15 +141,51 @@ function getCardColors(
   };
 }
 
+// @spec CARD-ID-002
 function shortenCwd(cwd: string): string {
   const parts = cwd.split("/").filter(Boolean);
   if (parts.length <= 3) return cwd;
   return parts.slice(-3).join("/");
 }
 
+const NAVIGATE_FAILURE_MS = 4000;
+
+// @spec CARD-NAV-004
+function NavigateButton({
+  onNavigate,
+}: {
+  onNavigate: () => Promise<{ ok: boolean }>;
+}) {
+  const [failed, setFailed] = useState(false);
+
+  useEffect(() => {
+    if (!failed) return;
+    const id = setTimeout(() => setFailed(false), NAVIGATE_FAILURE_MS);
+    return () => clearTimeout(id);
+  }, [failed]);
+
+  // Success is not reported: botsignal's answer does not prove that the
+  // terminal came forward.
+  const handleClick = async () => {
+    const { ok } = await onNavigate();
+    if (!ok) setFailed(true);
+  };
+
+  return (
+    <button
+      data-testid="navigate-button"
+      onClick={handleClick}
+      disabled={failed}
+      className="mt-2 px-3 py-1 text-xs bg-emerald-600 text-white rounded hover:bg-emerald-700 transition-colors disabled:bg-red-700"
+    >
+      {failed ? "Couldn't navigate" : "Navigate"}
+    </button>
+  );
+}
+
 interface SessionTileProps {
   session: Session;
-  onNavigate?: (sessionId: string) => void;
+  onNavigate?: (sessionId: string) => Promise<{ ok: boolean }>;
   baseUrl?: string;
   token?: string;
   tick?: number;
@@ -183,7 +221,9 @@ export default function SessionTile({ session, onNavigate }: SessionTileProps) {
         >
           {session.session_id.slice(0, 7)}
         </span>
-        <span className="ml-auto text-xs text-stone-400">{state.label}</span>
+        <span className="ml-auto text-xs text-stone-600 dark:text-stone-300">
+          {state.label}
+        </span>
       </div>
       <div
         className="font-mono text-sm text-stone-800 truncate mb-2 dark:text-stone-200"
@@ -203,13 +243,7 @@ export default function SessionTile({ session, onNavigate }: SessionTileProps) {
         </div>
       )}
       {session.tmux_pane && onNavigate && (
-        <button
-          data-testid="navigate-button"
-          onClick={() => onNavigate(session.session_id)}
-          className="mt-2 px-3 py-1 text-xs bg-emerald-600 text-white rounded hover:bg-emerald-700 transition-colors"
-        >
-          Navigate
-        </button>
+        <NavigateButton onNavigate={() => onNavigate(session.session_id)} />
       )}
       {preview && (
         <div
@@ -233,7 +267,7 @@ export default function SessionTile({ session, onNavigate }: SessionTileProps) {
       {session.last_updated !== undefined && (
         <div
           data-testid="session-timestamp"
-          className="mt-2 text-xs text-stone-400 dark:text-stone-500"
+          className="mt-2 text-xs text-stone-600 dark:text-stone-300"
         >
           {formatRelativeTime(session.last_updated)}
         </div>

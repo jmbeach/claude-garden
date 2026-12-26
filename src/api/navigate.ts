@@ -1,3 +1,4 @@
+// @spec CONN-REQ-003
 export async function navigateToSession(
   baseUrl: string,
   token: string,

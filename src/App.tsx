@@ -16,9 +16,7 @@ function App() {
   const port = 3456;
   const baseUrl = `http://${host}:${port}`;
   const handleNavigate = useCallback(
-    (sessionId: string) => {
-      navigateToSession(baseUrl, token, sessionId);
-    },
+    (sessionId: string) => navigateToSession(baseUrl, token, sessionId),
     [token],
   );
 
@@ -37,10 +35,11 @@ function App() {
       <div className="min-h-screen flex items-center justify-center">
         <div className="w-full max-w-md px-6">
           <div className="relative">
-            {/* Blooming flowers around the card edges */}
+            {/* Blooming flowers around the card edges, drawn behind it so that they
+                never cover its text. @spec THEME-BACKDROP-003 */}
             {/* Top-left: hot pink flower */}
             <svg
-              className="absolute -top-14 -left-14 w-32 h-32 pointer-events-none z-10 drop-shadow-lg"
+              className="absolute -top-14 -left-14 w-32 h-32 pointer-events-none drop-shadow-lg"
               viewBox="0 0 100 100"
               fill="none"
             >
@@ -148,7 +147,7 @@ function App() {
 
             {/* Top-right: bright yellow flower */}
             <svg
-              className="absolute -top-12 -right-16 w-36 h-36 pointer-events-none z-10 drop-shadow-lg"
+              className="absolute -top-12 -right-16 w-36 h-36 pointer-events-none drop-shadow-lg"
               viewBox="0 0 100 100"
               fill="none"
             >
@@ -342,6 +341,7 @@ function App() {
         <main className="max-w-7xl mx-auto px-6 py-8">
           <SessionGrid
             sessions={sessions}
+            connected={status === "connected"}
             onNavigate={handleNavigate}
             baseUrl={baseUrl}
             token={token}

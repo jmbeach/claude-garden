@@ -55,4 +55,4 @@ Design: [connection-design.md](connection-design.md)
 
 - [x] **CONN-REQ-001**: When asked to navigate to a session, `connection` shall send `POST /navigate` to botsignal with the session ID and the API key as a bearer token.
 - [x] **CONN-REQ-002**: If botsignal refuses a navigate request, then `connection` shall report to its caller that the request failed.
-- [ ] **CONN-REQ-003**: If a navigate request gets no answer from botsignal, then `connection` shall report to its caller that the request failed.
+- [x] **CONN-REQ-003**: If a navigate request gets no answer from botsignal, then `connection` shall report to its caller that the request failed.

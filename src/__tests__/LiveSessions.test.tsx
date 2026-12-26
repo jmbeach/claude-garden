@@ -38,7 +38,7 @@ const color = (cwd: string) => {
   return (tile.firstChild as HTMLElement).style.backgroundColor;
 };
 
-function open(theme: "light" | "dark", claudes: object[]) {
+function storeKey(theme: "light" | "dark") {
   const store: Record<string, string> = {
     "claude-garden-token": "key",
     "claude-garden-theme": theme,
@@ -48,6 +48,10 @@ function open(theme: "light" | "dark", claudes: object[]) {
     setItem: (k: string, v: string) => void (store[k] = v),
     removeItem: (k: string) => void delete store[k],
   });
+}
+
+function open(theme: "light" | "dark", claudes: object[]) {
+  storeKey(theme);
   render(<App />);
   act(() => socket.onopen?.());
   send("snapshot", { claudes });
@@ -134,5 +138,31 @@ describe("live sessions", () => {
     expect(screen.getByTestId("transcript-preview")).toHaveTextContent(
       "All done",
     );
+  });
+
+  // Pins the grid's reliance on the connection status.
+  // @spec GRID-EMPTY-002
+  it("says there are no sessions only once botsignal has connected", () => {
+    storeKey("light");
+    render(<App />);
+    expect(screen.getByText(/waiting for botsignal/i)).toBeInTheDocument();
+
+    act(() => socket.onopen?.());
+    expect(screen.getByText(/no active sessions/i)).toBeInTheDocument();
+    expect(screen.queryByText(/waiting for botsignal/i)).toBeNull();
+  });
+
+  // Pins the card's reliance on failed requests being reported to the caller.
+  // @spec CARD-NAV-004
+  it.each([
+    ["refuses", () => Promise.resolve(new Response("{}", { status: 422 }))],
+    ["does not answer", () => Promise.reject(new TypeError("no answer"))],
+  ])("says on the card when botsignal %s", async (_, fetch) => {
+    vi.stubGlobal("fetch", vi.fn(fetch));
+    open("light", [session("a", { tmux_pane: "%5" })]);
+
+    fireEvent.click(screen.getByTestId("navigate-button"));
+
+    expect(await screen.findByText("Couldn't navigate")).toBeInTheDocument();
   });
 });

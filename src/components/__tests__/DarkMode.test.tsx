@@ -88,7 +88,7 @@ describe("cg-b6j2: Dark mode CSS classes", () => {
 
   describe("SessionGrid empty state dark classes", () => {
     it("has dark text classes in empty state", () => {
-      const { container } = render(<SessionGrid sessions={[]} />);
+      const { container } = render(<SessionGrid connected sessions={[]} />);
       const html = container.innerHTML;
       // Empty state text should have dark variant classes
       expect(html).toMatch(/dark:text-/);

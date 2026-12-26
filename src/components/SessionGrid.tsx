@@ -5,13 +5,17 @@ import SessionTile from "./SessionTile";
 
 interface SessionGridProps {
   sessions: Session[];
-  onNavigate?: (sessionId: string) => void;
+  /** Whether botsignal is connected, so that an empty list means no sessions. */
+  connected: boolean;
+  onNavigate?: (sessionId: string) => Promise<{ ok: boolean }>;
   baseUrl?: string;
   token?: string;
 }
 
+// @spec GRID-LAYOUT-002, GRID-EMPTY-002, GRID-REFRESH-001
 export default function SessionGrid({
   sessions,
+  connected,
   onNavigate,
   baseUrl,
   token,
@@ -48,10 +52,12 @@ export default function SessionGrid({
           </svg>
         </div>
         <p className="text-stone-600 text-lg font-medium dark:text-stone-300">
-          No active sessions
+          {connected ? "No active sessions" : "Waiting for botsignal"}
         </p>
         <p className="text-stone-400 text-sm mt-1 dark:text-stone-500">
-          Sessions will appear here when Claude Code instances connect
+          {connected
+            ? "Sessions will appear here when Claude Code instances connect"
+            : "Sessions will appear here once the dashboard is connected"}
         </p>
       </div>
     );
